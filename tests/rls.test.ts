@@ -16,12 +16,12 @@ const SEED_USERS = [
   { email: 'engineer@test.com', role: 'engineer' },
 ] as const;
 
-const URL = process.env.TEST_SUPABASE_URL ?? "";
+const URL = process.env.TEST_SUPABASE_URL || "";
 const ANON_KEY =
-  process.env.TEST_SUPABASE_ANON_KEY ?? "";
+  process.env.TEST_SUPABASE_ANON_KEY || "";
 const SERVICE_KEY =
-  process.env.TEST_SUPABASE_SERVICE_KEY ?? "";
-const PASSWORD = process.env.TEST_ACCOUNTS_PASSWORD ?? 'cvtec123';
+  process.env.TEST_SUPABASE_SERVICE_KEY || "";
+const PASSWORD = process.env.TEST_ACCOUNTS_PASSWORD || "";
 const CODE_A = '99001';
 const CODE_B = '99002';
 
