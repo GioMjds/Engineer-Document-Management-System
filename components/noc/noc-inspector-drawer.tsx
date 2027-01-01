@@ -73,13 +73,25 @@ interface NocInspectorDrawerProps {
   onUpdateNoc: (updated: ProjectNocItem) => void;
 }
 
-const PAYER_OPTIONS: { value: NocPayerType; label: string }[] = [
+type PayerOptions = {
+  value: NocPayerType;
+  label: string;
+};
+
+const PAYER_OPTIONS = [
   { value: 'client', label: 'Client' },
   { value: 'contractor', label: 'Contractor' },
   { value: 'consultant_advance', label: 'Consultant Advance' },
-];
+] satisfies PayerOptions[];
 
-export function NocInspectorDrawer({
+export function NocInspectorDrawer(props: NocInspectorDrawerProps) {
+  const { item, isOpen } = props;
+  if (!isOpen || !item) return null;
+
+  return <NocInspectorContent key={item.id} {...props} item={item} />;
+}
+
+function NocInspectorContent({
   item,
   allNocs,
   projectDocuments = [],
@@ -87,7 +99,7 @@ export function NocInspectorDrawer({
   currentUserRole = 'engineer',
   onClose,
   onUpdateNoc,
-}: NocInspectorDrawerProps) {
+}: NocInspectorDrawerProps & { item: ProjectNocItem }) {
   const [copied, setCopied] = useState(false);
   const [isEditingRef, setIsEditingRef] = useState(false);
   const [refInput, setRefInput] = useState('');
@@ -119,27 +131,12 @@ export function NocInspectorDrawer({
   const [isSubmittingReq, setIsSubmittingReq] = useState(false);
 
   useEffect(() => {
-    if (item) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFeeAmount(item.paymentFee);
-      setFeePayer(item.payerType || 'client');
-      setReceiptRef(item.receiptFileUrl || '');
-      setIsEditingFee(false);
-      setIsEditingRef(false);
-      setResubmitting(false);
-    }
-  }, [item]);
-
-  // Escape closes the inspector, matching the other NOC panels.
-  useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) =>
       e.key === 'Escape' && !e.defaultPrevented && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
-
-  if (!isOpen || !item) return null;
 
   const readyDocs = (projectDocuments || []).filter(
     (d) => d.status === 'ready_for_authority' || d.status === 'approved',
@@ -190,6 +187,13 @@ export function NocInspectorDrawer({
     toast.success('Authority reference number updated.');
   }
 
+  function startEditingFee() {
+    setFeeAmount(item.paymentFee);
+    setFeePayer(item.payerType || 'client');
+    setReceiptRef(item.receiptFileUrl || '');
+    setIsEditingFee(true);
+  }
+
   async function handleSaveFeePayment() {
     if (!item) return;
     if (!can(currentUserRole, 'noc.tracker.update')) {
@@ -236,7 +240,7 @@ export function NocInspectorDrawer({
     }
 
     if (!item.isPaid) {
-      setIsEditingFee(true);
+      startEditingFee();
       return;
     }
 
@@ -253,11 +257,15 @@ export function NocInspectorDrawer({
   async function handleToggleRequirement(reqId: string) {
     if (!item) return;
     if (!can(currentUserRole, 'noc.tracker.update')) {
-      toast.error('Only Authority Engineers, Document Controllers, or Admins can check statutory requirements.');
+      toast.error(
+        'Only Authority Engineers, Document Controllers, or Admins can check statutory requirements.',
+      );
       return;
     }
     if (item.status === 'Approved' && currentUserRole !== 'admin') {
-      toast.error('NOC is already Approved. Only Admins can modify requirements on approved NOCs.');
+      toast.error(
+        'NOC is already Approved. Only Admins can modify requirements on approved NOCs.',
+      );
       return;
     }
     const target = item.requirements.find((r) => r.id === reqId);
@@ -388,14 +396,21 @@ export function NocInspectorDrawer({
     const nextHistory = [...(item.resubmissionHistory || []), newResubEntry];
 
     try {
-      await resubmitNocRevision({
+      const result = await resubmitNocRevision({
         nocId: item.id,
         newRevision: nextRev,
         resubmitFileName: resubmitFileName.trim(),
         previousRejectionReason: item.rejectionReason,
       });
+      if (!result.ok) {
+        toast.error(result.error || 'Resubmission failed. Refresh and retry.');
+        setResubmitting(false);
+        return;
+      }
     } catch {
-      // Graceful fallback for mock mode
+      toast.error('Resubmission failed. Refresh and retry.');
+      setResubmitting(false);
+      return;
     }
 
     onUpdateNoc({
@@ -510,7 +525,9 @@ export function NocInspectorDrawer({
             </div>
 
             {/* Authority Permitting Primary Workflow Actions */}
-            {['admin', 'authority_engineer', 'dc'].includes(currentUserRole) && (
+            {['admin', 'authority_engineer', 'dc'].includes(
+              currentUserRole,
+            ) && (
               <div className="pt-2 border-t space-y-2">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                   Authority Permitting Actions
@@ -526,11 +543,18 @@ export function NocInspectorDrawer({
                     <Button
                       size="sm"
                       className="w-full h-8 text-xs font-semibold flex items-center justify-center gap-1.5 bg-primary text-primary-foreground"
-                      disabled={isBlocked || (item.status === 'Approved' && !isItemExpired)}
+                      disabled={
+                        isBlocked ||
+                        (item.status === 'Approved' && !isItemExpired)
+                      }
                       onClick={() => setIsSubmissionModalOpen(true)}
                     >
                       <Send className="h-3.5 w-3.5" />
-                      <span>{item.status === 'Submitted' ? 'Update Submission' : 'Submit Application'}</span>
+                      <span>
+                        {item.status === 'Submitted'
+                          ? 'Update Submission'
+                          : 'Submit Application'}
+                      </span>
                     </Button>
                   </div>
 
@@ -546,7 +570,11 @@ export function NocInspectorDrawer({
                     onClick={() => setIsDecisionModalOpen(true)}
                   >
                     <FileCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>{item.status === 'Approved' ? 'Update Validity' : 'Record Decision'}</span>
+                    <span>
+                      {item.status === 'Approved'
+                        ? 'Update Validity'
+                        : 'Record Decision'}
+                    </span>
                   </Button>
                 </div>
               </div>
@@ -652,27 +680,39 @@ export function NocInspectorDrawer({
                 </span>
               </div>
               <span className="text-xs px-2 py-0.5 rounded font-mono font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                {readyDocs.length} Package{readyDocs.length === 1 ? '' : 's'} Ready
+                {readyDocs.length} Package{readyDocs.length === 1 ? '' : 's'}{' '}
+                Ready
               </span>
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Technical packages approved by Resident Engineer Lead and cleared for statutory submission.
+              Technical packages approved by Resident Engineer Lead and cleared
+              for statutory submission.
             </p>
 
             {readyDocs.length === 0 ? (
               <div className="p-3 rounded border border-dashed text-center text-xs text-muted-foreground bg-muted/20">
-                No drawings with &lsquo;Ready for Authority&rsquo; status in this project yet. Awaiting Resident Engineer Level-1 approval.
+                No drawings with &lsquo;Ready for Authority&rsquo; status in
+                this project yet. Awaiting Resident Engineer Level-1 approval.
               </div>
             ) : (
               <div className="space-y-2 pt-1">
                 {readyDocs.map((doc) => {
                   const isMatched =
-                    (item.description.toLowerCase().includes('electrical') && doc.discipline?.toLowerCase() === 'mep') ||
-                    (item.description.toLowerCase().includes('dewa') && (doc.docNumber.toLowerCase().includes('mep') || doc.discipline?.toLowerCase() === 'mep')) ||
-                    (item.description.toLowerCase().includes('traffic') && (doc.docNumber.toLowerCase().includes('arc') || doc.discipline?.toLowerCase() === 'architect')) ||
-                    (item.description.toLowerCase().includes('rta') && (doc.docNumber.toLowerCase().includes('arc') || doc.discipline?.toLowerCase() === 'architect')) ||
-                    (item.description.toLowerCase().includes('structural') && (doc.docNumber.toLowerCase().includes('struct') || doc.docNumber.toLowerCase().includes('cad')));
+                    (item.description.toLowerCase().includes('electrical') &&
+                      doc.discipline?.toLowerCase() === 'mep') ||
+                    (item.description.toLowerCase().includes('dewa') &&
+                      (doc.docNumber.toLowerCase().includes('mep') ||
+                        doc.discipline?.toLowerCase() === 'mep')) ||
+                    (item.description.toLowerCase().includes('traffic') &&
+                      (doc.docNumber.toLowerCase().includes('arc') ||
+                        doc.discipline?.toLowerCase() === 'architect')) ||
+                    (item.description.toLowerCase().includes('rta') &&
+                      (doc.docNumber.toLowerCase().includes('arc') ||
+                        doc.discipline?.toLowerCase() === 'architect')) ||
+                    (item.description.toLowerCase().includes('structural') &&
+                      (doc.docNumber.toLowerCase().includes('struct') ||
+                        doc.docNumber.toLowerCase().includes('cad')));
 
                   return (
                     <div
@@ -704,7 +744,8 @@ export function NocInspectorDrawer({
                           )}
                         </div>
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 shrink-0">
-                          <CheckCircle2 className="h-3 w-3" /> Ready for Authority
+                          <CheckCircle2 className="h-3 w-3" /> Ready for
+                          Authority
                         </span>
                       </div>
 
@@ -714,7 +755,8 @@ export function NocInspectorDrawer({
 
                       <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground border-t border-border/60">
                         <span className="truncate max-w-50 font-mono text-[10px]">
-                          {doc.fileName || `${doc.docNumber}-${doc.revision}.pdf`}
+                          {doc.fileName ||
+                            `${doc.docNumber}-${doc.revision}.pdf`}
                         </span>
                         <Link
                           href={`/documents?search=${encodeURIComponent(doc.docNumber)}`}
@@ -853,9 +895,15 @@ export function NocInspectorDrawer({
                     items={PAYER_OPTIONS}
                     onValueChange={(val) => setFeePayer(val as NocPayerType)}
                   >
-                    <SelectTrigger id="fee-payer" className="w-full h-8 text-xs mt-1">
+                    <SelectTrigger
+                      id="fee-payer"
+                      className="w-full h-8 text-xs mt-1"
+                    >
                       <SelectValue placeholder="Select fee payer">
-                        {PAYER_OPTIONS.find((opt) => opt.value === feePayer)?.label}
+                        {
+                          PAYER_OPTIONS.find((opt) => opt.value === feePayer)
+                            ?.label
+                        }
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -898,12 +946,7 @@ export function NocInspectorDrawer({
                     size="sm"
                     variant="outline"
                     className="h-7 text-xs"
-                    onClick={() => {
-                      setFeeAmount(item.paymentFee);
-                      setFeePayer(item.payerType || 'client');
-                      setReceiptRef(item.receiptFileUrl || '');
-                      setIsEditingFee(false);
-                    }}
+                    onClick={() => setIsEditingFee(false)}
                   >
                     Cancel
                   </Button>
@@ -923,7 +966,7 @@ export function NocInspectorDrawer({
                             size="sm"
                             variant="ghost"
                             className="h-7 text-xs text-muted-foreground hover:text-foreground"
-                            onClick={() => setIsEditingFee(true)}
+                            onClick={startEditingFee}
                           >
                             Edit
                           </Button>
@@ -1067,7 +1110,8 @@ export function NocInspectorDrawer({
                   {item.requirements.length} satisfied
                 </span>
                 {can(currentUserRole, 'noc.tracker.update') &&
-                  (item.status !== 'Approved' || currentUserRole === 'admin') && (
+                  (item.status !== 'Approved' ||
+                    currentUserRole === 'admin') && (
                     <button
                       type="button"
                       onClick={() => setIsAddingReq(!isAddingReq)}
@@ -1081,7 +1125,10 @@ export function NocInspectorDrawer({
             </div>
 
             {isAddingReq && (
-              <form onSubmit={handleAddRequirement} className="pt-1 pb-1 space-y-1.5 border-b">
+              <form
+                onSubmit={handleAddRequirement}
+                className="pt-1 pb-1 space-y-1.5 border-b"
+              >
                 <div className="flex gap-1.5">
                   <Input
                     value={newReqTitle}
@@ -1126,9 +1173,10 @@ export function NocInspectorDrawer({
                       title={
                         !can(currentUserRole, 'noc.tracker.update')
                           ? 'Only Authority Engineers, Document Controllers, or Admins can check statutory requirements.'
-                          : item.status === 'Approved' && currentUserRole !== 'admin'
-                          ? 'NOC is approved. Locked.'
-                          : undefined
+                          : item.status === 'Approved' &&
+                              currentUserRole !== 'admin'
+                            ? 'NOC is approved. Locked.'
+                            : undefined
                       }
                     >
                       {req.isSatisfied ? (

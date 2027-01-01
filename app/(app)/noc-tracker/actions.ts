@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireCan } from '@/lib/auth';
+import { isResubmittableStatusCode } from '@/lib/noc-tracker';
 import { createClient } from '@/lib/supabase/server';
 import type { NocPayerType } from '@/types/noc';
 
@@ -22,10 +23,13 @@ const resubmitRevisionSchema = z.object({
 
 const adminOverrideSchema = z.object({
   nocId: z.string().min(1, 'NOC ID is required'),
-  justification: z.string().min(15, 'Justification must be at least 15 characters'),
+  justification: z
+    .string()
+    .min(15, 'Justification must be at least 15 characters'),
 });
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type RecordNocFeePaymentInput = {
   nocId: string;
@@ -47,13 +51,16 @@ export type AdminOverridePrerequisiteSequenceInput = {
 };
 
 export async function recordNocFeePayment(
-  input: RecordNocFeePaymentInput
+  input: RecordNocFeePaymentInput,
 ): Promise<{ ok: boolean; error?: string }> {
   const user = await requireCan('noc.tracker.update');
 
   const parsed = recordFeePaymentSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message || 'Invalid fee payment input' };
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Invalid fee payment input',
+    };
   }
 
   const { nocId, paymentFee, payerType, receiptFileUrl } = parsed.data;
@@ -84,7 +91,11 @@ export async function recordNocFeePayment(
         actor_id: user.id,
         entity: 'project_nocs',
         entity_id: nocId,
-        metadata: { paymentFee, payerType, hasReceipt: Boolean(receiptFileUrl) },
+        metadata: {
+          paymentFee,
+          payerType,
+          hasReceipt: Boolean(receiptFileUrl),
+        },
       });
     }
 
@@ -92,22 +103,27 @@ export async function recordNocFeePayment(
     revalidatePath('/');
     return { ok: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to record fee payment';
+    const message =
+      err instanceof Error ? err.message : 'Failed to record fee payment';
     return { ok: false, error: message };
   }
 }
 
 export async function resubmitNocRevision(
-  input: ResubmitNocRevisionInput
+  input: ResubmitNocRevisionInput,
 ): Promise<{ ok: boolean; error?: string }> {
   const user = await requireCan('noc.tracker.update');
 
   const parsed = resubmitRevisionSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message || 'Invalid resubmission input' };
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Invalid resubmission input',
+    };
   }
 
-  const { nocId, newRevision, resubmitFileName, previousRejectionReason } = parsed.data;
+  const { nocId, newRevision, resubmitFileName, previousRejectionReason } =
+    parsed.data;
 
   try {
     const supabase = await createClient();
@@ -116,32 +132,37 @@ export async function resubmitNocRevision(
     if (UUID_REGEX.test(nocId)) {
       const { data: noc } = await supabase
         .from('project_nocs')
-        .select('id, status_code, current_revision, remarks')
+        .select('id, status_code, current_revision, remarks, expiry_date')
         .eq('id', nocId)
         .maybeSingle();
 
       if (!noc) {
         return { ok: false, error: 'NOC not found.' };
       }
-      if (noc.status_code !== 'rejected') {
-        return { ok: false, error: 'Only a rejected NOC can be resubmitted.' };
+      if (!isResubmittableStatusCode(noc.status_code)) {
+        return {
+          ok: false,
+          error: 'Only a rejected or expired NOC can be resubmitted.',
+        };
       }
 
-      // Update project_nocs status to applied (Submitted)
-      const isFileUrl = Boolean(resubmitFileName && /^https?:\/\//i.test(resubmitFileName));
+      const isFileUrl = Boolean(
+        resubmitFileName && /^https?:\/\//i.test(resubmitFileName),
+      );
       const { data: updated, error: updateError } = await supabase
         .from('project_nocs')
         .update({
           current_revision: newRevision,
           status_code: 'applied',
           apply_date: now.split('T')[0],
+          expiry_date: null,
           file_url: isFileUrl ? resubmitFileName : null,
           remarks: null,
           updated_at: now,
           updated_by: user.id,
         })
         .eq('id', nocId)
-        .eq('status_code', 'rejected')
+        .in('status_code', ['rejected', 'expired'])
         .select('id');
 
       if (updateError) {
@@ -150,27 +171,35 @@ export async function resubmitNocRevision(
       if (!updated?.length) {
         return {
           ok: false,
-          error: 'NOC changed state or you cannot update it. Refresh and retry.',
+          error:
+            'NOC changed state or you cannot update it. Refresh and retry.',
         };
       }
 
-      // Log previous rejection into noc_resubmission_history
-      const { error: histError } = await supabase.from('noc_resubmission_history').insert({
-        project_noc_id: nocId,
-        revision: newRevision,
-        rejection_reason: previousRejectionReason || noc.remarks || 'Authority rejection',
-        rejection_date: now,
-        resubmission_date: now,
-        resubmitted_by: user.id,
-      });
+      const { error: histError } = await supabase
+        .from('noc_resubmission_history')
+        .insert({
+          project_noc_id: nocId,
+          revision: newRevision,
+          rejection_reason:
+            previousRejectionReason ||
+            noc.remarks ||
+            (noc.status_code === 'expired'
+              ? 'Permit expired - revalidation'
+              : 'Authority rejection'),
+          rejection_date: now,
+          resubmission_date: now,
+          resubmitted_by: user.id,
+        });
 
       if (histError) {
         await supabase
           .from('project_nocs')
           .update({
-            status_code: 'rejected',
+            status_code: noc.status_code,
             current_revision: noc.current_revision,
             remarks: noc.remarks,
+            expiry_date: noc.expiry_date,
           })
           .eq('id', nocId);
         return { ok: false, error: histError.message };
@@ -191,19 +220,23 @@ export async function resubmitNocRevision(
     revalidatePath('/noc-tracker');
     return { ok: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to resubmit NOC revision';
+    const message =
+      err instanceof Error ? err.message : 'Failed to resubmit NOC revision';
     return { ok: false, error: message };
   }
 }
 
 export async function adminOverridePrerequisiteSequence(
-  input: AdminOverridePrerequisiteSequenceInput
+  input: AdminOverridePrerequisiteSequenceInput,
 ): Promise<{ ok: boolean; error?: string }> {
   const user = await requireCan('noc.sequence.override');
 
   const parsed = adminOverrideSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message || 'Invalid override input' };
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Invalid override input',
+    };
   }
 
   const { nocId, justification } = parsed.data;
@@ -232,7 +265,10 @@ export async function adminOverridePrerequisiteSequence(
     revalidatePath('/noc-tracker');
     return { ok: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to record prerequisite override';
+    const message =
+      err instanceof Error
+        ? err.message
+        : 'Failed to record prerequisite override';
     return { ok: false, error: message };
   }
 }
@@ -251,7 +287,6 @@ export async function toggleProjectNocRequirement(
     const supabase = await createClient();
     const now = new Date().toISOString();
 
-    // Verify requirement exists and check parent NOC approval lock
     const { data: reqRow, error: reqFetchErr } = await supabase
       .from('project_noc_requirements')
       .select('id, title, project_noc_id, project_nocs!inner(status_code)')
@@ -262,11 +297,13 @@ export async function toggleProjectNocRequirement(
       return { ok: false, error: 'Requirement not found' };
     }
 
-    const nocStatus = (reqRow.project_nocs as { status_code?: string })?.status_code;
+    const nocStatus = (reqRow.project_nocs as { status_code?: string })
+      ?.status_code;
     if (nocStatus === 'approved' && user.role !== 'admin') {
       return {
         ok: false,
-        error: 'NOC is already Approved. Only Admins can modify requirements on approved NOCs.',
+        error:
+          'NOC is already Approved. Only Admins can modify requirements on approved NOCs.',
       };
     }
 
@@ -283,7 +320,6 @@ export async function toggleProjectNocRequirement(
       return { ok: false, error: error.message };
     }
 
-    // Audit log requirement toggle
     await supabase.from('audit_log').insert({
       action: 'NOC_REQUIREMENT_TOGGLED',
       actor_id: user.id,
@@ -299,7 +335,8 @@ export async function toggleProjectNocRequirement(
     revalidatePath('/noc-tracker');
     return { ok: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to update requirement';
+    const message =
+      err instanceof Error ? err.message : 'Failed to update requirement';
     return { ok: false, error: message };
   }
 }
@@ -307,7 +344,11 @@ export async function toggleProjectNocRequirement(
 export async function addProjectNocRequirement(
   projectNocId: string,
   title: string,
-): Promise<{ ok: boolean; data?: { id: string; title: string; isSatisfied: boolean }; error?: string }> {
+): Promise<{
+  ok: boolean;
+  data?: { id: string; title: string; isSatisfied: boolean };
+  error?: string;
+}> {
   const user = await requireCan('noc.tracker.update');
 
   if (!UUID_REGEX.test(projectNocId)) {
@@ -335,7 +376,8 @@ export async function addProjectNocRequirement(
     if (nocRow.status_code === 'approved' && user.role !== 'admin') {
       return {
         ok: false,
-        error: 'NOC is already Approved. Only Admins can add requirements to approved NOCs.',
+        error:
+          'NOC is already Approved. Only Admins can add requirements to approved NOCs.',
       };
     }
 
@@ -352,7 +394,10 @@ export async function addProjectNocRequirement(
       .single();
 
     if (insertErr || !inserted) {
-      return { ok: false, error: insertErr?.message || 'Failed to insert requirement' };
+      return {
+        ok: false,
+        error: insertErr?.message || 'Failed to insert requirement',
+      };
     }
 
     await supabase.from('audit_log').insert({
@@ -376,7 +421,8 @@ export async function addProjectNocRequirement(
       },
     };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to add requirement';
+    const message =
+      err instanceof Error ? err.message : 'Failed to add requirement';
     return { ok: false, error: message };
   }
 }
@@ -403,11 +449,13 @@ export async function deleteProjectNocRequirement(
       return { ok: false, error: 'Requirement not found' };
     }
 
-    const nocStatus = (reqRow.project_nocs as { status_code?: string })?.status_code;
+    const nocStatus = (reqRow.project_nocs as { status_code?: string })
+      ?.status_code;
     if (nocStatus === 'approved' && user.role !== 'admin') {
       return {
         ok: false,
-        error: 'NOC is already Approved. Only Admins can delete requirements from approved NOCs.',
+        error:
+          'NOC is already Approved. Only Admins can delete requirements from approved NOCs.',
       };
     }
 
@@ -434,8 +482,8 @@ export async function deleteProjectNocRequirement(
     revalidatePath('/noc-tracker');
     return { ok: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to delete requirement';
+    const message =
+      err instanceof Error ? err.message : 'Failed to delete requirement';
     return { ok: false, error: message };
   }
 }
-

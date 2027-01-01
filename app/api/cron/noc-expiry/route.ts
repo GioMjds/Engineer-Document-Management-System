@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyNoc } from '@/lib/email/noc-notifications';
+import { calculateDaysRemaining } from '@/lib/noc-tracker';
 import {
   chunk,
   expiryDedupeKey,
@@ -14,7 +15,6 @@ const GROUPS: RecipientGroup[] = ['staff', 'client', 'contractor'];
 
 export const dynamic = 'force-dynamic';
 
-// Constant-time compare of the bearer header against CRON_SECRET.
 function isAuthorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
@@ -23,7 +23,6 @@ function isAuthorized(request: NextRequest): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-// Send expiry warning and lapsed emails once per NOC, expiry date and stage.
 export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -47,7 +46,6 @@ export async function GET(request: NextRequest) {
       : [];
   });
 
-  // Chunked lookups keep the URL short and each page under the row limit.
   const sentKeys = new Set<string>();
   for (const ids of chunk(due.map((d) => d.id), 100)) {
     const { data: rows, error: ledgerError } = await admin
@@ -76,7 +74,6 @@ export async function GET(request: NextRequest) {
       { type: 'expiry', stage: noc.stage },
       done,
     );
-    // Record each group that got the email, so a retry never repeats it.
     for (const group of result.sentGroups) {
       const { error: insertError } = await admin.from('audit_log').insert({
         action: 'NOC_EXPIRY_NOTIFIED',
@@ -92,5 +89,33 @@ export async function GET(request: NextRequest) {
     else skipped += 1;
   }
 
-  return NextResponse.json({ checked: nocs?.length ?? 0, sent, skipped, failed });
+  const lapsed = (nocs ?? []).filter((n) => {
+    const days = calculateDaysRemaining(n.expiry_date);
+    return days !== null && days < 0;
+  });
+  let expired = 0;
+  for (const ids of chunk(lapsed.map((n) => n.id), 100)) {
+    const { data: flipped, error: flipError } = await admin
+      .from('project_nocs')
+      .update({ status_code: 'expired', updated_at: new Date().toISOString() })
+      .eq('status_code', 'approved')
+      .in('id', ids)
+      .select('id');
+    if (flipError) {
+      return NextResponse.json({ error: flipError.message, expired }, { status: 500 });
+    }
+    for (const row of flipped ?? []) {
+      const expiryDate = lapsed.find((n) => n.id === row.id)?.expiry_date ?? null;
+      await admin.from('audit_log').insert({
+        action: 'NOC_EXPIRED',
+        actor_id: null,
+        entity: 'project_nocs',
+        entity_id: row.id,
+        metadata: { expiryDate },
+      });
+      expired += 1;
+    }
+  }
+
+  return NextResponse.json({ checked: nocs?.length ?? 0, sent, skipped, failed, expired });
 }
