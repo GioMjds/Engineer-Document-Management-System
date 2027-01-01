@@ -152,8 +152,8 @@ with check (
 
 ### Negative & Security Tests
 
-- [ ] **TC-ENG-05**: Engineer attempts to edit or replace a drawing directly; denied at UI (no edit button) and server action (`canEditDocument('engineer')` returns false; `requireCan('document.edit.own')` throws 403).
-- [ ] **TC-ENG-06**: Engineer attempts to access unassigned Project B documents; returns 404 / access denied.
-- [ ] **TC-ENG-07**: Engineer attempts to approve/reject drawings or update review queue; rejected with 403 Forbidden.
-- [ ] **TC-ENG-08**: Engineer attempts to archive or purge a document; rejected with 403 Forbidden.
-- [ ] **TC-ENG-09**: Engineer queries `project_confidential` table directly; returns zero rows.
+- [x] **TC-ENG-05**: Engineer attempts to edit or replace a drawing directly; denied at UI (no edit button) and server action (`canEditDocument('engineer')` returns false; `requireCan('document.edit.own')` throws 403).
+- [x] **TC-ENG-06**: Engineer attempts to access unassigned Project B documents; returns 404 / access denied.
+- [x] **TC-ENG-07**: Engineer attempts to approve/reject drawings or update review queue; rejected with 403 Forbidden.
+- [x] **TC-ENG-08**: Engineer attempts to archive or purge a document; rejected with 403 Forbidden.
+- [x] **TC-ENG-09**: Engineer queries `project_confidential` table directly; returns zero rows.

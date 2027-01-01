@@ -13,6 +13,10 @@
 - Docs cleanup (G6/G7 remainder): `00-foundation.md` capability matrix aligned (`noc.matrix.view` restricted, `noc.view`/`amount.*` keys, later additions noted); removed broken `CVTEC_EDMS.md` and deleted `verify-*`/`seed-26002` references from workflow guides; lifecycle stage count corrected to 4 incl. `Completed`.
 - Verification: `pnpm test` 29/29 pass, `pnpm exec tsc --noEmit` clean, ESLint clean on touched files, `pnpm build` pass. Migration not applied to any live project; deploy order is migration first, then code.
 
+- Committed the G1/G2/G3/G4/G5/G7/docs batches in six split commits (no push). Started G5/G8 guided tracks.
+- G8 local proof: Supabase CLI v3.8.0 installed in WSL (Docker Engine 29.10.1, no Docker Desktop), `supabase init` created `config.jsonc`. Fresh `supabase start` failed: migration chain is not replayable from empty (core tables created in no migration, prod predates chain). Dumped prod schema (`public,private`, no data) to gitignored `supabase/baseline-schema.sql`, loaded locally with 0 errors plus seed authorities. Windows localhost forwarding to WSL2 broken; tests run against direct WSL IP from `hostname -I`.
+- G5 harness: `tests/rls.test.ts` (`pnpm test:integration`), 10/10 pass against local stack, refuses hosted URLs. Covers confidential isolation, unassigned-project isolation, CEO project visibility, forbidden document insert/update/delete, DC edit allowed, profile role-escalation denial, review-row insert rules. 24 TC boxes ticked in `docs/specs/roles/`; happy-path action cases remain manual G8 smoke. `tsc --noEmit` clean.
+
 ## Session 2026-11-06
 
 - Fixed Hidden Bugs in Project Registration Across Supabase RLS and Next.js Navigation:

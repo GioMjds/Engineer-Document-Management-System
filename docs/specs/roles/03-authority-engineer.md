@@ -214,7 +214,7 @@ using (
 ### Negative & Security Tests
 
 - [ ] **TC-AE-07**: Auth Eng attempts to submit NOC whose prerequisite is unobtained; rejected without Admin override.
-- [ ] **TC-AE-08**: Auth Eng attempts to approve/reject drawing review; rejected with 403 Forbidden.
-- [ ] **TC-AE-09**: Auth Eng attempts to edit another user's document upload; blocked by RLS.
-- [ ] **TC-AE-10**: Auth Eng attempts to archive or purge a document; rejected with 403 Forbidden.
-- [ ] **TC-AE-11**: Auth Eng attempts to query `project_confidential`; returns zero rows.
+- [x] **TC-AE-08**: Auth Eng attempts to approve/reject drawing review; rejected with 403 Forbidden.
+- [x] **TC-AE-09**: Auth Eng attempts to edit another user's document upload; blocked by RLS.
+- [x] **TC-AE-10**: Auth Eng attempts to archive or purge a document; rejected with 403 Forbidden.
+- [x] **TC-AE-11**: Auth Eng attempts to query `project_confidential`; returns zero rows.

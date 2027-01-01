@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"lib/**/*.test.ts\"",
+    "test:integration": "node --test tests/rls.test.ts",
     "typegen": "next typegen"
   },
   "dependencies": {

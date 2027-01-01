@@ -165,6 +165,6 @@ with check (
 - [ ] **TC-RE-05**: RE attempts to reject drawing with blank comment; rejected by validation guard and database check constraint.
 - [ ] **TC-RE-06**: RE attempts to review a drawing on an unassigned project; returns 404 / access denied.
 - [ ] **TC-RE-07**: RE attempts to edit or replace an upload; rejected by permission guard (`requireCan('document.edit.own')` throws 403).
-- [ ] **TC-RE-08**: RE attempts to archive or permanently purge a document; rejected with 403 Forbidden.
-- [ ] **TC-RE-09**: RE queries `project_confidential` table directly; returns zero rows.
+- [x] **TC-RE-08**: RE attempts to archive or permanently purge a document; rejected with 403 Forbidden.
+- [x] **TC-RE-09**: RE queries `project_confidential` table directly; returns zero rows.
 - [ ] **TC-RE-10**: RE attempts to edit NOC matrix or tracker fees; rejected with 403 Forbidden.

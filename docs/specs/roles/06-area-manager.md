@@ -193,6 +193,6 @@ with check (
 
 - [ ] **TC-AM-06**: Drawing approved by RE without escalation does NOT appear in AM review queue.
 - [ ] **TC-AM-07**: AM attempts to upload a new document; rejected with 403 Forbidden.
-- [ ] **TC-AM-08**: AM attempts to edit or archive a document; rejected with 403 Forbidden.
+- [x] **TC-AM-08**: AM attempts to edit or archive a document; rejected with 403 Forbidden.
 - [ ] **TC-AM-09**: AM attempts to call `recordNocFeePayment`; rejected with 403 Forbidden.
-- [ ] **TC-AM-10**: AM attempts to invite users or edit roles; rejected with 403 Forbidden.
+- [x] **TC-AM-10**: AM attempts to invite users or edit roles; rejected with 403 Forbidden.

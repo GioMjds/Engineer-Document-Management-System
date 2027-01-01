@@ -186,7 +186,7 @@ with check (
 ### Positive Tests
 
 - [ ] **TC-DC-01**: DC uploads drawing R00 to assigned Project A; document created with status `submitted`.
-- [ ] **TC-DC-02**: DC edits metadata of an existing drawing in Project A uploaded by an engineer; edit succeeds.
+- [x] **TC-DC-02**: DC edits metadata of an existing drawing in Project A uploaded by an engineer; edit succeeds.
 - [ ] **TC-DC-03**: DC archives a document in Project A; document moves to `/archive`.
 - [ ] **TC-DC-04**: DC restores the archived document from `/archive`; document reappears in active library.
 - [ ] **TC-DC-05**: DC updates NOC tracker status and records fee payment with receipt in Project A.
@@ -194,8 +194,8 @@ with check (
 
 ### Negative & Security Tests
 
-- [ ] **TC-DC-07**: DC attempts to access documents or NOCs of unassigned Project B; returns 404 / access denied.
-- [ ] **TC-DC-08**: DC attempts to call `purgeDocument`; request rejected with 403 Forbidden.
-- [ ] **TC-DC-09**: DC attempts to call `reviewDocument` (approve/reject); request rejected with 403 Forbidden.
-- [ ] **TC-DC-10**: DC queries `project_confidential` table directly via Supabase client; returns empty/denied.
-- [ ] **TC-DC-11**: DC attempts to invite or edit users; request rejected with 403 Forbidden.
+- [x] **TC-DC-07**: DC attempts to access documents or NOCs of unassigned Project B; returns 404 / access denied.
+- [x] **TC-DC-08**: DC attempts to call `purgeDocument`; request rejected with 403 Forbidden.
+- [x] **TC-DC-09**: DC attempts to call `reviewDocument` (approve/reject); request rejected with 403 Forbidden.
+- [x] **TC-DC-10**: DC queries `project_confidential` table directly via Supabase client; returns empty/denied.
+- [x] **TC-DC-11**: DC attempts to invite or edit users; request rejected with 403 Forbidden.

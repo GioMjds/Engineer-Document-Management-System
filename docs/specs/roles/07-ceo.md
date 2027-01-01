@@ -146,15 +146,15 @@ using (private.has_role(array['ceo']));
 ### Positive Tests
 
 - [ ] **TC-CEO-01**: CEO logs in; navigation displays only Dashboard, NOC Tracker, and Documents.
-- [ ] **TC-CEO-02**: CEO views projects they are not explicitly assigned to in `project_members`.
+- [x] **TC-CEO-02**: CEO views projects they are not explicitly assigned to in `project_members`.
 - [ ] **TC-CEO-03**: CEO views both Contractor and Consultant amounts across all projects.
 - [ ] **TC-CEO-04**: CEO downloads drawing files and inspects NOC historical audit trails.
 
 ### Negative & Security Tests
 
 - [ ] **TC-CEO-05**: CEO calls `uploadDocument` or `editDocument`; rejected with 403 Forbidden.
-- [ ] **TC-CEO-06**: CEO directly attempts SQL INSERT / UPDATE on `documents` using Supabase client session; rejected by RLS.
-- [ ] **TC-CEO-07**: CEO calls `reviewDocument` (approve/reject); rejected with 403 Forbidden.
+- [x] **TC-CEO-06**: CEO directly attempts SQL INSERT / UPDATE on `documents` using Supabase client session; rejected by RLS.
+- [x] **TC-CEO-07**: CEO calls `reviewDocument` (approve/reject); rejected with 403 Forbidden.
 - [ ] **TC-CEO-08**: CEO calls `recordNocFeePayment` or `updateNocStatus`; rejected with 403 Forbidden.
-- [ ] **TC-CEO-09**: CEO attempts to access `/users` or invite users; rejected with 403 Forbidden.
-- [ ] **TC-CEO-10**: CEO calls `purgeDocument` or `archiveDocument`; rejected with 403 Forbidden.
+- [x] **TC-CEO-09**: CEO attempts to access `/users` or invite users; rejected with 403 Forbidden.
+- [x] **TC-CEO-10**: CEO calls `purgeDocument` or `archiveDocument`; rejected with 403 Forbidden.
