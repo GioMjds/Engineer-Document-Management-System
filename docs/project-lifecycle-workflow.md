@@ -14,6 +14,7 @@ The CVTEC Engineering Document Management System (EDMS) enforces an automated go
 - **Pre-Construction** (Information & Design)
 - **Construction** (Site Execution & Supervision)
 - **Handover** (Testing, Commissioning & Occupancy)
+- **Completed** (terminal stage after Handover; this guide's worked example ends at the Construction transition)
 
 Transitions between stages require satisfying verified engineering studies, statutory authority Non-Objection Certificates (NOCs), and contractual milestone schedules before physical site work begins.
 

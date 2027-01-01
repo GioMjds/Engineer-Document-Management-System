@@ -3,7 +3,7 @@
 > **Document Path**: `docs/mvp-presentation-workflow.md`  
 > **Target Audience**: Product Managers, Stakeholders, Evaluators, Engineering Leadership  
 > **Reference Project**: **Project 26002** – Dubai Hills Commercial Pavilion (Master Authority: Nakheel & Trakhees)  
-> **Reference Baseline**: [CVTEC_EDMS.md](file:///D:/giomj/Projects/engineer-docs-collab/CVTEC_EDMS.md) (Updated 14–15 Oct 2026)  
+> **Reference Baseline**: `docs/specs/roles/` + `docs/role-guides.md` (original `CVTEC_EDMS.md` brief removed from repo; updated 14-15 Oct 2026)  
 > **Simulated System Date**: **22 Oct 2026**
 
 ---
@@ -13,8 +13,8 @@
 This guide provides a rapid, high-impact **5-to-7 minute end-to-end presentation workflow** covering:
 
 - **All 7 Canonical Roles** (`Admin`, `CEO`, `Area Manager`, `Resident Engineer`, `Authority Engineer`, `Engineer`, `Document Controller`).
-- **All 3 Lifecycle Stages**: **Pre-Construction** $\rightarrow$ **Construction** $\rightarrow$ **Handover** (overcoming the Construction stage stoppage from Project 26001).
-- **Nearest Realistic Dates** aligned directly with `CVTEC_EDMS.md` (Oct 14–22, 2026 kick-off, Oct 22 site commencement, Nov 2026 Handover, and a live 14-day statutory expiry alert for 04 Nov 2026).
+- **Lifecycle Stages**: **Pre-Construction** $\rightarrow$ **Construction** $\rightarrow$ **Handover** $\rightarrow$ **Completed** (terminal; this demo runs through Handover).
+- **Nearest Realistic Dates** aligned directly with the baseline brief (Oct 14–22, 2026 kick-off, Oct 22 site commencement, Nov 2026 Handover, and a live 14-day statutory expiry alert for 04 Nov 2026).
 
 ---
 
@@ -34,11 +34,11 @@ All accounts share password `cvtec123`.
 
 ---
 
-## 3. Nearest Dates Baseline Schedule (Aligned with CVTEC_EDMS.md)
+## 3. Nearest Dates Baseline Schedule (Aligned with the baseline brief)
 
 | Stage                | Milestone / Statutory Event           | Date            | Significance in MVP Demo                                                       |
 | :------------------- | :------------------------------------ | :-------------- | :----------------------------------------------------------------------------- |
-| **Pre-Construction** | Project Kick-off                      | **14 Oct 2026** | Matches Jaylene's baseline interview date in `CVTEC_EDMS.md`                   |
+| **Pre-Construction** | Project Kick-off                      | **14 Oct 2026** | Matches Jaylene's baseline interview date                                      |
 | **Pre-Construction** | Topographical Affection Survey        | **16 Oct 2026** | Satisfies `gate-topo` (`26002-TOPO-001`)                                       |
 | **Pre-Construction** | Concept Master Plan Sign-Off          | **18 Oct 2026** | Satisfies `gate-concept` (milestone date)                                      |
 | **Pre-Construction** | DEWA Substation & Load NOC            | **20 Oct 2026** | Satisfies `gate-dewa` (`DEWA-SUB-2026-081`, AED 12,000 paid)                   |
@@ -84,7 +84,7 @@ flowchart LR
 3. **Upload Drawing**: Click **+ Upload Document**:
    - Sheet: `26002-ARC-201`, Title: `Pavilion Ground Floor Architecture & Elevation Layout`.
    - File: Attach sample CAD/PDF $\rightarrow$ Click **Upload & Submit**. Status marks `submitted`.
-4. **Demonstrate Guardrail**: Point out that Liam **cannot edit or delete** uploaded drawings (per Jaylene rule #3 in `CVTEC_EDMS.md`: _Engineers cannot edit or replace own uploads; adjustments require Document Controller_).
+4. **Demonstrate Guardrail**: Point out that Liam **cannot edit or delete** uploaded drawings (per Jaylene rule #3: _Engineers cannot edit or replace own uploads; adjustments require Document Controller_).
 
 ---
 
@@ -178,21 +178,18 @@ flowchart LR
 
 ## 5. Summary of Automated Verification Suites
 
-The MVP testbed for Project 26002 has been verified with live database checks:
+The former `scripts/verify-*.ts` live-database suites were deleted in commit `d8a95c9` and no longer exist. Current automated coverage is unit tests only:
 
-| Verification Suite                | Command                                          | Result             |
-| :-------------------------------- | :----------------------------------------------- | :----------------- |
-| **Project 26002 MVP Lifecycle**   | `npx tsx scripts/verify-26002-workflow.ts`       | **Passed (4/4)**   |
-| **Foundation & 7 Role Matrix**    | `npx tsx scripts/verify-foundation-and-admin.ts` | **Passed (11/11)** |
-| **Authority Engineer Permitting** | `npx tsx scripts/verify-authority-engineer.ts`   | **Passed (13/13)** |
-| **Milestone DB Persistence**      | `npx tsx scripts/verify-db-milestones.ts`        | **Passed (4/4)**   |
+| Verification Suite   | Command                  | Result at 2027-01-01 |
+| :------------------- | :----------------------- | :------------------- |
+| **Unit tests (29)**  | `pnpm test`              | **Passed (29/29)**   |
+| **Typecheck**        | `pnpm exec tsc --noEmit` | **Passed**           |
+| **Production build** | `pnpm build`             | **Passed**           |
+
+Server-action and RLS behaviour is not covered by automated tests (see gap G5 in `docs/phase-1-scope-gap-analysis.md`).
 
 ---
 
 ## 6. Resetting Project 26002 for Repeated Demonstrations
 
-To reset Project 26002 back to a fresh 100% Pre-Construction gate-ready state before any presentation, run:
-
-```bash
-npx tsx scripts/seed-26002-mvp.ts
-```
+The former `scripts/seed-26002-mvp.ts` reset script was deleted in commit `d8a95c9`. To prepare a fresh demo project, register one through the Admin UI (`/projects/new`) following `docs/manual-mvp-workflow.md` Step 1, or seed users with `pnpm exec tsx scripts/seed-users.ts`.

@@ -103,12 +103,7 @@ export const PERMISSIONS = {
     'engineer',
     'dc',
   ],
-  'document.upload': [
-    'admin',
-    'authority_engineer',
-    'engineer',
-    'dc',
-  ],
+  'document.upload': ['admin', 'authority_engineer', 'engineer', 'dc'],
   'document.edit': ['admin', 'dc'],
   'document.edit.own': ['authority_engineer'],
   'document.archive': ['admin', 'dc'],
@@ -123,17 +118,9 @@ export const PERMISSIONS = {
   'review.decide': ['admin', 'resident_engineer', 'area_manager'],
 
   // NOC Matrix & Tracker
-  'noc.matrix.view': [
-    'admin',
-    'ceo',
-    'area_manager',
-    'resident_engineer',
-    'authority_engineer',
-    'engineer',
-    'dc',
-  ],
+  'noc.matrix.view': ['admin', 'authority_engineer', 'dc'],
   'noc.matrix.edit': ['admin', 'authority_engineer', 'dc'],
-  'noc.tracker.view': [
+  'noc.view': [
     'admin',
     'ceo',
     'area_manager',
@@ -146,8 +133,8 @@ export const PERMISSIONS = {
   'noc.sequence.override': ['admin'],
 
   // Confidential Financials
-  'amounts.consultant.view': ['admin', 'ceo', 'area_manager'],
-  'amounts.contractor.view': [
+  'amount.consultant.view': ['admin', 'ceo', 'area_manager'],
+  'amount.contractor.view': [
     'admin',
     'ceo',
     'area_manager',
@@ -159,11 +146,14 @@ export const PERMISSIONS = {
 
   // Administration
   'users.manage': ['admin'],
-  'assignments.manage': ['admin'],
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
 ```
+
+Later additions to the same matrix in `lib/permissions.ts` (source of truth):
+`project.delete`, `authority.master.manage`, `authority.reviewing.manage`,
+`review.escalate`, `audit.view`, and `expiry.notify`.
 
 ### 3.2 Authorization Helpers
 

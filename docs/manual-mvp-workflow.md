@@ -3,7 +3,7 @@
 > **Document Path**: `docs/manual-mvp-workflow.md`  
 > **Target Audience**: Presenter, Evaluator, Demo Lead, Client Evaluator (Ma'am Jaylene)  
 > **Test Project Code**: `26004` (or any fresh sequential 5-digit number, e.g., `26005`)  
-> **Baseline Reference**: [CVTEC_EDMS.md](file:///D:/giomj/Projects/engineer-docs-collab/CVTEC_EDMS.md)  
+> **Baseline Reference**: `docs/specs/roles/` + `docs/role-guides.md` (original `CVTEC_EDMS.md` brief removed from repo)  
 > **Simulated System Date**: **22 Oct 2026**  
 > **Universal Test Password**: `cvtec123`
 
@@ -35,7 +35,7 @@ flowchart TD
 
 ## 2. Business Rules & Jaylene Decision Matrix (with Tagalog/Taglish Cue Cards)
 
-Every feature in the MVP maps directly to verified business requirements from Ma'am Jaylene (`CVTEC_EDMS.md`):
+Every feature in the MVP maps directly to verified business requirements from Ma'am Jaylene's baseline brief:
 
 | Rule        | Baseline Requirement                                                          | MVP Implementation & Enforcement                                                                                                                                                                       | Spoken Talking Point (Tagalog / Taglish Cue Card)                                                                                                                                                                                                |
 | :---------- | :---------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -102,7 +102,7 @@ Every feature in the MVP maps directly to verified business requirements from Ma
 
 ## 4. Nearest Dates & Sample Data Cheat Sheet
 
-All dates align with `CVTEC_EDMS.md` (Oct 14–22, 2026 baseline):
+All dates align with the baseline brief (Oct 14–22, 2026 baseline):
 
 | Field in Drawer / Form                | Date to Type | Purpose in Demo                                      | Spoken English & Taglish Cue                                 |
 | :------------------------------------ | :----------- | :--------------------------------------------------- | :----------------------------------------------------------- |

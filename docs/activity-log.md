@@ -1,5 +1,18 @@
 # Activity Log
 
+## Session 2027-01-01
+
+- Rewrote `docs/phase-1-scope-gap-analysis.md` from a code audit (previous version contradicted itself and listed shipped features as pending). Five old "pending" items confirmed implemented with different mechanisms than spec: template NOC instantiation, sequential project codes (max+1, not `project_code_counters`), engineer discipline restriction, review queue writes, expiry email/cron (Brevo SMTP + GitHub Actions, not Resend/`pg_cron`). Lifecycle is 4 stages incl. `Completed` in code. Open gaps recorded as G1-G8.
+- Implemented gap fixes G1/G3/G4/G5 (working tree only, migration not applied to live Supabase):
+  - G1: cron route flips lapsed `approved` NOCs to `expired` after expiry emails with `NOC_EXPIRED` audit rows. Migration `20270101000000_gaps_g1_g3_g4.sql` recreates status CHECK including `expired` and backfills. Fixed broken expired-permit resubmission (server accepted only `rejected`; drawer hid server errors and always toasted success).
+  - G3: `bim_model_version`, `lod_level`, `bim_signoff_status` on documents, wired through upload/edit/revision actions, modals, audit, types, and table display.
+  - G4: migration creates private `documents`/`receipts`/`submissions` buckets with `edms_storage_*` RLS policies (owner folder, project scope, `specialists/<code>/` path).
+  - G5: added `lib/permissions.test.ts`, `lib/documents.test.ts`, `lib/noc-tracker.test.ts`. Suite 28/28, later 29/29 with G2. Server-action/RLS integration tests still outstanding.
+- Code review of the above (build pass, tsc pass, mutation probe on resubmit helper caught). Found and fixed G7 drift: duplicate override action in `app/actions/admin.ts` required only 5 chars vs 15 in UI action (aligned to 15); fee payer enum in `app/actions/noc.ts` aligned to include `consultant_advance`.
+- Implemented G2: notification center feed replaces "To build soon" placeholder. `lib/server/notifications.ts` derives permit expiry (lapsed/expiring 14d) and review-queue items live under RLS; layout passes items to shell, popover renders grouped list with links, sidebar review badge wired. No new table.
+- Docs cleanup (G6/G7 remainder): `00-foundation.md` capability matrix aligned (`noc.matrix.view` restricted, `noc.view`/`amount.*` keys, later additions noted); removed broken `CVTEC_EDMS.md` and deleted `verify-*`/`seed-26002` references from workflow guides; lifecycle stage count corrected to 4 incl. `Completed`.
+- Verification: `pnpm test` 29/29 pass, `pnpm exec tsc --noEmit` clean, ESLint clean on touched files, `pnpm build` pass. Migration not applied to any live project; deploy order is migration first, then code.
+
 ## Session 2026-11-06
 
 - Fixed Hidden Bugs in Project Registration Across Supabase RLS and Next.js Navigation:
@@ -11,7 +24,7 @@
       - Aligned `createProjectSchema` field lengths (`min(1)`) and trimmed string inputs to match client-side form validation.
       - Handled empty date strings cleanly to prevent invalid date payloads.
       - Added explicit error inspection on `project_members.insert`.
-    - Updated [app/(app)/@modal/(.)projects/[code]/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/page.tsx): Added route guard redirecting `code === 'new'` to `/projects?create=true` to prevent 404 collisions with deleted modal route.
+    - Updated [app/(app)/@modal/(.)projects/[code]/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/page.tsx>): Added route guard redirecting `code === 'new'` to `/projects?create=true` to prevent 404 collisions with deleted modal route.
     - Updated navigation references in [components/layout/command-menu.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/layout/command-menu.tsx) and [components/noc/noc-project-picker.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-project-picker.tsx) to `/projects?create=true`.
   - Verification:
     - `pnpm typegen`: Route types generated successfully.
@@ -72,10 +85,10 @@
       - `restoreProjectAction(projectId)`: Unarchives project by clearing `archived_at` with audit logging.
     - Created [components/projects/delete-project-dialog.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/delete-project-dialog.tsx): Safe deletion dialog showing linked record counts, dual strategy selection (Archive recommended default vs Permanent Purge), project code typing confirmation guard, and transition loading states.
     - Updated [components/projects/projects-workspace-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/projects-workspace-client.tsx): Exposed delete affordance in Grid card view and Table row actions for Admin.
-    - Updated [app/(app)/projects/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/page.tsx), [app/(app)/projects/[code]/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/[code]/page.tsx), and [app/(app)/@modal/(.)projects/[code]/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/page.tsx): Injected `canDeleteProject` capability into Project Documents view and Directory workspace.
+    - Updated [app/(app)/projects/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/page.tsx>), [app/(app)/projects/[code]/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/[code]/page.tsx>), and [app/(app)/@modal/(.)projects/[code]/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/page.tsx>): Injected `canDeleteProject` capability into Project Documents view and Directory workspace.
     - Updated [components/projects/project-documents-view.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-documents-view.tsx): Added Delete Project action in header for Admins, navigating back to `/projects` upon deletion.
-    - Created [app/(app)/archive/archived-project-actions.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/archived-project-actions.tsx) and updated [app/(app)/archive/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/page.tsx): Added dedicated Archived Projects section displaying soft-deleted projects with one-click Restore and Purge actions.
-    - Updated [app/(app)/documents/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/page.tsx) and [app/(app)/account/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/page.tsx): Filtered `.is('archived_at', null)` to ensure archived projects do not appear in document filters or active portfolio summaries.
+    - Created [app/(app)/archive/archived-project-actions.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/archived-project-actions.tsx>) and updated [app/(app)/archive/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/page.tsx>): Added dedicated Archived Projects section displaying soft-deleted projects with one-click Restore and Purge actions.
+    - Updated [app/(app)/documents/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/page.tsx>) and [app/(app)/account/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/page.tsx>): Filtered `.is('archived_at', null)` to ensure archived projects do not appear in document filters or active portfolio summaries.
   - Verification:
     - `pnpm exec tsc --noEmit`: 0 type errors.
     - `pnpm exec eslint`: 0 errors, 0 warnings across all modified components.
@@ -92,7 +105,7 @@
     - Created [app/api/documents/[id]/download/route.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/api/documents/[id]/download/route.ts): Authenticated same-origin HTTP streaming route with Content-Disposition headers for direct drawing downloads.
     - Updated [components/dashboard/third-party-specialist-drawer.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/third-party-specialist-drawer.tsx): Wired real storage file upload, added uploading and downloading button spinners, and integrated signed download fetching with transmittal fallback.
     - Updated [components/dashboard/project-discipline-card.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/project-discipline-card.tsx) and [components/noc/noc-tracker-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-tracker-client.tsx): Forwarded file object to upload action and updated local state.
-    - Updated [app/(app)/documents/document-row-actions.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/document-row-actions.tsx), [components/projects/project-documents-view.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-documents-view.tsx), [components/review/drawing-review-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/review/drawing-review-modal.tsx), [components/review/review-queue-table.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/review/review-queue-table.tsx), and [app/(app)/documents/download-button.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/download-button.tsx): Converted to downloadFileFromUrl.
+    - Updated [app/(app)/documents/document-row-actions.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/document-row-actions.tsx>), [components/projects/project-documents-view.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-documents-view.tsx), [components/review/drawing-review-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/review/drawing-review-modal.tsx), [components/review/review-queue-table.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/review/review-queue-table.tsx), and [app/(app)/documents/download-button.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/download-button.tsx>): Converted to downloadFileFromUrl.
   - Verification:
     - `pnpm exec tsc --noEmit`: Passed with 0 errors.
     - `pnpm exec eslint`: Passed with 0 errors and 0 warnings.
@@ -106,7 +119,7 @@
     - Updated [components/dashboard/project-discipline-card.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/project-discipline-card.tsx): Added `isReadOnly` prop. Displays an "Analytics View" header badge and replaces the "Manage Studies & Files" drawer button with an "Open in NOC Tracker" link. Prevents mounting the `ThirdPartySpecialistDrawer` when read-only.
     - Updated [components/dashboard/portfolio-table.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/portfolio-table.tsx): Updated portfolio subtitle clarifying that submissions and approvals are managed in the project NOC Tracker.
     - Updated [components/dashboard/executive-dashboard-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/executive-dashboard-client.tsx): Stripped mutation actions and handlers (`handleUpdateDiscipline`, `handleUpdateAuthorityStage`, `handleUploadSpecialistFile`, `handleApproveSpecialistFile`), and passed `isReadOnly` to all nested `ProjectDisciplineCard` instances.
-    - Updated [app/(app)/noc-tracker/[projectID]/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/[projectID]/loading.tsx): Updated skeleton structure to match the new runtime layout with `ProjectDisciplineCard` and `NocAlertBanner` placed between `ProjectLifecycleStepper` and the filter toolbar, preventing layout shift during hydration.
+    - Updated [app/(app)/noc-tracker/[projectID]/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/[projectID]/loading.tsx>): Updated skeleton structure to match the new runtime layout with `ProjectDisciplineCard` and `NocAlertBanner` placed between `ProjectLifecycleStepper` and the filter toolbar, preventing layout shift during hydration.
     - Updated [docs/manual-mvp-workflow.md](file:///D:/giomj/Projects/engineer-docs-collab/docs/manual-mvp-workflow.md): Clarified the boundary between `/dashboard` (read-only portfolio analytics) and `/noc-tracker/[projectID]` (operational submission workspace).
   - Verification:
     - `pnpm exec tsc --noEmit`: 0 type errors.
@@ -143,14 +156,14 @@
   - Background & Objective: Fixed browser/dev warnings where `/cvtec-logo.svg` triggered LCP eager loading warnings and width/height aspect ratio distortion errors in both collapsed and expanded shell states.
   - Implementation:
     - Updated [components/layout/app-shell.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/layout/app-shell.tsx): Corrected intrinsic `width={260}` and `height={86}` props to match the vector SVG viewBox (`0 0 260 85.9`). Removed `loading="lazy"` and added `priority` to both collapsed and expanded sidebar brand logos to ensure instant above-the-fold preloading and clear LCP warnings.
-    - Updated [app/(auth)/login/brand-panel.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(auth)/login/brand-panel.tsx): Adjusted logo dimensions to intrinsic `width={260}` and `height={86}` to align with responsive classes `w-40 lg:w-52 h-auto` and eliminate aspect ratio mismatch warnings.
+    - Updated [app/(auth)/login/brand-panel.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(auth)/login/brand-panel.tsx>): Adjusted logo dimensions to intrinsic `width={260}` and `height={86}` to align with responsive classes `w-40 lg:w-52 h-auto` and eliminate aspect ratio mismatch warnings.
 
 - Shared Database Persistence for Discipline Progress and Real-time Stage Status Across Roles:
   - Background & Objective: Fixed issue where Admin saw approved discipline progress and specialist studies on Project 26003, but other roles (e.g. Authority Engineer Zayed Al-Hashimi "ZA") saw "Not Started" / "By Unassigned" due to state only living in client memory. Also resolved false renewal warnings ("4 Expiring in 14 Days" and "Renew NOC") for completed projects and permanent clearances.
   - Implementation:
     - Updated [types/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/types/noc.ts): Added `disciplineStatus?: ProjectDisciplineStatus` to `StageMilestoneDates`.
     - Created `updateProjectDisciplineStatusAction` in [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts): Persists discipline progress and specialist records directly into `projects.milestones.disciplineStatus` with audit logging and path revalidation.
-    - Updated [app/(app)/dashboard/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/dashboard/page.tsx): Hydrates `initialDisciplineStatuses` directly from `project.milestones.disciplineStatus` for all authenticated roles.
+    - Updated [app/(app)/dashboard/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/dashboard/page.tsx>): Hydrates `initialDisciplineStatuses` directly from `project.milestones.disciplineStatus` for all authenticated roles.
     - Updated [components/dashboard/executive-dashboard-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/executive-dashboard-client.tsx): Initializes `disciplineStatuses` with server-hydrated data and calls `updateProjectDisciplineStatusAction` whenever disciplines, authority stages, or specialist studies are updated.
     - Updated [components/dashboard/use-dashboard-data.ts](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/use-dashboard-data.ts): Excludes completed projects from triggering urgent `expiringNocs` renewal alerts, aligning with statutory lifecycle where completed/handed over projects have no active site permits to renew.
     - Updated [components/noc/noc-alert-banner.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-alert-banner.tsx): Explicitly checks `Boolean(i.expiryDate)` so permanent clearances never trigger false expiry warnings.
@@ -198,13 +211,13 @@
     - Updated [components/projects/projects-workspace-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/projects-workspace-client.tsx):
       - Replaced rigid 8-slot staffing requirement with dynamic check for active resident engineer and team members.
     - Cleaned up unused document upload files:
-      - Deleted unreferenced [app/(app)/documents/upload-form.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/upload-form.tsx).
-      - Removed unused `createDocument` and `docNumberExists` from [app/(app)/documents/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/actions.ts).
+      - Deleted unreferenced [app/(app)/documents/upload-form.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/upload-form.tsx>).
+      - Removed unused `createDocument` and `docNumberExists` from [app/(app)/documents/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/actions.ts>).
     - Updated [scripts/seed-users.ts](file:///D:/giomj/Projects/engineer-docs-collab/scripts/seed-users.ts):
       - Trimmed seed users to 7 canonical CVTEC roles.
       - Removed artificial parenthetical title suffixes from user full names.
       - Removed hardcoded project assignment loop so staffing is purely user-defined in database.
-    - Fixed [app/(app)/projects/new/project-form.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx):
+    - Fixed [app/(app)/projects/new/project-form.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx>):
       - Added missing `Sparkles` import from `lucide-react`.
   - Verification:
     - `pnpm exec tsc --noEmit`: 0 type errors.
@@ -257,7 +270,7 @@
       - Disabled "Record Decision" button for unsubmitted, rejected, or pending payment NOCs.
     - Updated [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts):
       - Added graceful fallback in `submitNocApplication` and `recordAuthorityDecision` for demo/seed projects (`noc-26001-01`, etc.) so live demonstrations update state without blocking UUID errors.
-    - Updated [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts):
+    - Updated [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>):
       - In `resubmitNocRevision`, updated `status_code` to `'applied'` with today's dispatch date.
     - Updated [lib/server/noc-data.ts](file:///D:/giomj/Projects/engineer-docs-collab/lib/server/noc-data.ts):
       - Mapped seed and fallback NOC items through `isLapsed` so expired dates initialize as `Expired`.
@@ -292,7 +305,6 @@
     - Post-remediation score surged from 24/40 to 38/40 (Excellent).
     - Verified with pnpm build (exit code 0; all 24 routes compiled).
 
-
 ## Session 2026-11-01
 
 - Redesigned Manage Team UI Layout and Synchronized True Database Member Values:
@@ -317,7 +329,6 @@
       - Updated `updateProjectMembers` to revalidate `/projects`, `/noc-tracker`, `/noc`, and `/dashboard` upon team assignment updates.
     - Updated [components/projects/projects-workspace-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/projects-workspace-client.tsx):
       - Added dynamic keying (`key={editingProject.id || editingProject.code}`) to `ProjectTeamDialog` to ensure clean remounts per project.
-
 
 - Added Global Command Palette (Ctrl + K) and Header Quick Search:
   - Background & Objective: Implement global command palette and header quick search trigger accessible via `Ctrl+K` (or `Cmd+K` on macOS) following UI/UX Pro Max standards, enabling rapid keyboard-driven navigation across all permitted workspaces, quick actions (project creation, sidebar toggling), and appearance switching.
@@ -376,7 +387,7 @@
       - Added inline "+ Add Gate" prerequisite creator for Admin, Area Manager, and Resident Engineer roles with Title, Category, Mandatory flag, and Action Hint inputs.
       - Enabled interactive toggle and delete controls for custom gate prerequisites directly in drawer checklist.
       - Fixed terminal stage detection so Handover projects can execute "Complete Project Lifecycle" (or Advisory Override) instead of being prematurely disabled.
-    - Updated [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts):
+    - Updated [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>):
       - Added `addProjectNocRequirement` server action inserting new deliverable rows into `public.project_noc_requirements` with audit logging.
       - Added `deleteProjectNocRequirement` server action removing requirements with audit logging.
     - Updated [components/noc/noc-inspector-drawer.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-inspector-drawer.tsx):
@@ -393,16 +404,16 @@
 - Added User Search, Status Filtering, and Soft-Delete Archive CRUD:
   - Background & Objective: The `/users` management page lacked search capabilities and soft-delete archive mechanisms, preventing administrators from easily finding users by name, email, or discipline and archiving or restoring inactive users.
   - Implementation:
-    - Added `archiveUser` and `reactivateUser` server actions in [app/actions/admin.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) and exported in [app/(app)/users/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/actions.ts).
-    - Built [app/(app)/users/archive-user-dialog.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/archive-user-dialog.tsx) confirmation modal preventing accidental deactivation and explaining account suspension.
-    - Built [app/(app)/users/restore-user-button.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/restore-user-button.tsx) client component allowing admins to reactivate archived user accounts with one click.
-    - Built [app/(app)/users/user-table-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/user-table-client.tsx) client table featuring:
+    - Added `archiveUser` and `reactivateUser` server actions in [app/actions/admin.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) and exported in [app/(app)/users/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/actions.ts>).
+    - Built [app/(app)/users/archive-user-dialog.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/archive-user-dialog.tsx>) confirmation modal preventing accidental deactivation and explaining account suspension.
+    - Built [app/(app)/users/restore-user-button.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/restore-user-button.tsx>) client component allowing admins to reactivate archived user accounts with one click.
+    - Built [app/(app)/users/user-table-client.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/user-table-client.tsx>) client table featuring:
       - Real-time text search across full name, email, and discipline specialty.
       - Segmented status tabs (`All`, `Active`, `Pending`, `Archived`) with live count badges.
       - System Role filter dropdown.
       - Row-level actions (Edit, Resend Invite, Archive, Restore).
       - Visual strikethrough and badge indicators for archived users.
-    - Refactored [app/(app)/users/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/page.tsx) to delegate table rendering to `UserTableClient`.
+    - Refactored [app/(app)/users/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/page.tsx>) to delegate table rendering to `UserTableClient`.
   - Verification:
     - `npx tsc --noEmit` passed with 0 errors.
     - `pnpm build` passed compiling all 24 static and dynamic routes successfully.
@@ -411,10 +422,10 @@
   - Background & Objective: The `/users` management page previously lacked an update/edit modal for users (particularly editing Engineer specializations, full names, roles, and active status), and showed all invited users as "Active" immediately upon invitation creation, obscuring whether an invitation had actually been accepted or remained pending.
   - Implementation:
     - Added `updateUser` and `resendUserInvite` server actions in [app/actions/admin.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) with strict admin security guards preventing self-demotion or deactivation and protecting the last active Admin.
-    - Updated [app/(app)/users/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/actions.ts) with explicit async server action wrappers compatible with Next.js 16 Turbopack build constraints.
-    - Built [app/(app)/users/edit-user-dialog.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/edit-user-dialog.tsx) dialog with full name editing, dynamic role assignment, engineer specialty selection (`Architectural Engineer`, `MEP Engineer`, `Structural Engineer`, `Civil Engineer`, or custom specialty), live formatted name preview, and active/inactive status toggle.
-    - Built [app/(app)/users/resend-invite-button.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/resend-invite-button.tsx) client component enabling admins to re-trigger account activation emails for pending invitations.
-    - Updated [app/(app)/users/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/page.tsx) to query Supabase Auth user metadata (`confirmed_at`, `last_sign_in_at`), displaying accurate status badges (`Active`, `Pending Invite`, `Inactive`) and mounting row-level Edit and Resend actions.
+    - Updated [app/(app)/users/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/actions.ts>) with explicit async server action wrappers compatible with Next.js 16 Turbopack build constraints.
+    - Built [app/(app)/users/edit-user-dialog.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/edit-user-dialog.tsx>) dialog with full name editing, dynamic role assignment, engineer specialty selection (`Architectural Engineer`, `MEP Engineer`, `Structural Engineer`, `Civil Engineer`, or custom specialty), live formatted name preview, and active/inactive status toggle.
+    - Built [app/(app)/users/resend-invite-button.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/resend-invite-button.tsx>) client component enabling admins to re-trigger account activation emails for pending invitations.
+    - Updated [app/(app)/users/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/page.tsx>) to query Supabase Auth user metadata (`confirmed_at`, `last_sign_in_at`), displaying accurate status badges (`Active`, `Pending Invite`, `Inactive`) and mounting row-level Edit and Resend actions.
   - Verification:
     - `npx tsc --noEmit` passed with 0 errors.
     - `pnpm build` passed compiling all 24 static and dynamic routes successfully.
@@ -436,7 +447,7 @@
 - Built Document Library Loading Skeleton with Zero Layout Shift and Strict A11y:
   - Background & Objective: Implement `loading.tsx` in `app/(app)/documents` using `react-loading-skeleton` following UI/UX Pro Max design intelligence rules to eliminate layout shifts (CLS < 0.1) and ensure seamless progressive loading feedback.
   - Implementation:
-    - Built [app/(app)/documents/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/loading.tsx) with semantic accessibility attributes (`role="status"`, `aria-busy="true"`, `aria-live="polite"`, `sr-only` description, `aria-hidden="true"` content tree).
+    - Built [app/(app)/documents/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/loading.tsx>) with semantic accessibility attributes (`role="status"`, `aria-busy="true"`, `aria-live="polite"`, `sr-only` description, `aria-hidden="true"` content tree).
     - Integrated `SkeletonTheme` utilizing theme tokens `var(--skeleton-base)` and `var(--skeleton-highlight)` for light/dark mode support.
     - Mirrored exact dimensions of `DocumentsPage`:
       - Header: Document Library title, description, and primary CTA button skeleton.
@@ -452,13 +463,13 @@
   - Background & Objective: The 4 document action buttons (Download file, Edit metadata, Upload revision, Archive document) were previously tiny (24x24px), unsegmented icon-only buttons with browser-native delayed `title` tooltips, lacking visual clarity and tactile touch feedback.
   - Implementation:
     - Created [components/ui/tooltip.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/ui/tooltip.tsx) using `@base-ui/react/tooltip` following project's Base Vega architecture.
-    - Redesigned [app/(app)/documents/document-row-actions.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/document-row-actions.tsx):
+    - Redesigned [app/(app)/documents/document-row-actions.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/document-row-actions.tsx>):
       - Desktop/Tablet: Segmented action pill (`border border-border/70 bg-card p-0.5 shadow-2xs`) with tactile 28px icon buttons and instant rich tooltips (action name, current revision, file name, descriptive hint).
       - Semantic accents: Download (primary/spin loader), Edit (blue accent), Revise (signature cyan), Archive (destructive red separated by 1px vertical divider).
       - Mobile: Adaptive `MoreHorizontal` popover menu featuring 44px touch targets and full labeled items.
       - Polished Archive confirmation modal with document summary context.
-    - Updated [app/(app)/documents/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/page.tsx) with a 4-tile engineering KPI metric ribbon (Total Documents, In Review, Approved/Ready, Revision Needed).
-    - Updated [app/(app)/documents/document-table-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/document-table-client.tsx) table headers and padding (`w-36 text-right pr-3`).
+    - Updated [app/(app)/documents/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/page.tsx>) with a 4-tile engineering KPI metric ribbon (Total Documents, In Review, Approved/Ready, Revision Needed).
+    - Updated [app/(app)/documents/document-table-client.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/documents/document-table-client.tsx>) table headers and padding (`w-36 text-right pr-3`).
     - Captured automated screenshot at [docs/screenshots/documents-actions.png](file:///D:/giomj/Projects/engineer-docs-collab/docs/screenshots/documents-actions.png).
   - Verification:
     - `npx tsc --noEmit` passed with 0 errors.
@@ -472,7 +483,7 @@
   - Implementation:
     - Pushed migration `20261030010000_lockdown_project_noc_requirements_rls.sql`: restricted RLS policy strictly to Admin, Authority Engineer, and DC roles.
     - Added backend validation gate in [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts): blocked `submitNocApplication` if any requirement is unsatisfied unless Admin supplies documented statutory waiver (>= 15 chars).
-    - Locked requirement toggle in [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts): blocked toggling requirements on approved NOCs for non-admin users and logged audit trail event `NOC_REQUIREMENT_TOGGLED`.
+    - Locked requirement toggle in [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>): blocked toggling requirements on approved NOCs for non-admin users and logged audit trail event `NOC_REQUIREMENT_TOGGLED`.
     - Added UI validation in [components/noc/submission-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/submission-modal.tsx): renders warning banner for incomplete checklists, disables submission button for non-admins, and requires justification textarea for Admin waivers.
     - Locked UI buttons in [components/noc/noc-inspector-drawer.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-inspector-drawer.tsx): disabled checklist buttons for read-only roles and locked approved NOCs.
   - Verification:
@@ -486,7 +497,7 @@
     - Created migration `20261030000000_sync_project_noc_requirements.sql`: granted privileges on `project_noc_requirements` to `authenticated`, `service_role`, `anon`.
     - Enhanced RPCs `save_matrix_item_atomic` and `create_matrix_item_atomic` to clone and propagate checklist items into `project_noc_requirements` for active projects.
     - Backfilled missing requirements for Project 26003: populated 9 items for Seq #01 and 18 items for Seq #02.
-    - Added `toggleProjectNocRequirement` server action in [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts).
+    - Added `toggleProjectNocRequirement` server action in [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>).
     - Integrated optimistic toggle persistence into [components/noc/noc-inspector-drawer.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-inspector-drawer.tsx).
   - Verification:
     - Executed Supabase migration push: completed successfully.
@@ -536,8 +547,8 @@
   - Implementation:
     - In [lib/permissions.ts](file:///D:/giomj/Projects/engineer-docs-collab/lib/permissions.ts): Renamed navigation entry from `Master Authorities` to `Authorities` with capability `authority.master.manage`.
     - In [app/actions/authorities.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/authorities.ts): Added `ReviewingAuthorityWithStats` interface, `getReviewingAuthoritiesWithStats`, `createReviewingAuthorityAction`, `updateReviewingAuthorityAction`, and `deleteReviewingAuthorityAction` with case-insensitive deduplication, dependency referencing guards (rejecting deletions if referenced by `noc_matrix_items` or `project_nocs`), and audit logging.
-    - In [app/(app)/authorities/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/authorities/page.tsx): Updated page metadata to "Authorities | CVTEC EDMS", parallel fetched both master authorities and reviewing authorities with usage statistics.
-    - In [app/(app)/authorities/authorities-workspace.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/authorities/authorities-workspace.tsx): Re-architected as a unified two-tab interface (`Master Authorities` and `Reviewing Authorities`) with dedicated KPI metric cards, search filters, data tables, and modal dialogs for registering, editing, and deleting reviewing agencies.
+    - In [app/(app)/authorities/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/authorities/page.tsx>): Updated page metadata to "Authorities | CVTEC EDMS", parallel fetched both master authorities and reviewing authorities with usage statistics.
+    - In [app/(app)/authorities/authorities-workspace.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/authorities/authorities-workspace.tsx>): Re-architected as a unified two-tab interface (`Master Authorities` and `Reviewing Authorities`) with dedicated KPI metric cards, search filters, data tables, and modal dialogs for registering, editing, and deleting reviewing agencies.
     - Created [scripts/verify-authorities-management.ts](file:///D:/giomj/Projects/engineer-docs-collab/scripts/verify-authorities-management.ts): Verified navigation menu update, database query, dynamic record creation, update, and deletion against live Supabase database.
   - Verification:
     - Executed `scripts/verify-authorities-management.ts`: All checks passed.
@@ -551,7 +562,6 @@
   - Designed for user to manually drive a fresh test project (e.g. Project `26003`) from scratch through `/projects/new` to Handover completion.
   - Covers all 7 canonical roles, nearest dates matching `CVTEC_EDMS.md` (14–22 Oct 2026, 04 Nov 2026 expiry, 30 Nov 2026 BCC), and clear steps for transitioning Construction $\rightarrow$ Handover via the Stage Gate Drawer footer (`Advance to Handover (Advisory Override)`).
 
-
 - Built and Seeded Project 26002 MVP Rapid Presentation Testbed:
   - Background & Objective: Earlier walkthrough in Project 26001 stopped at the Construction Stage transition. User needed an immediate, concise, presentation-ready MVP user workflow tackling all 7 canonical roles across all 3 lifecycle stages (Pre-Construction -> Construction -> Handover) with nearest realistic dates aligned with `CVTEC_EDMS.md` (14–22 Oct 2026).
   - Implementation:
@@ -563,7 +573,6 @@
   - Verification:
     - Executed `scripts/verify-26002-workflow.ts`: 4/4 test criteria passed.
     - Executed `scripts/verify-foundation-and-admin.ts`: 11/11 tests passed.
-
 
 - Resolved Hydration Error issues in NOC Tracker:
   - Root Cause: In [components/noc/noc-tracker-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-tracker-client.tsx), `useState` lazy initializers checked `typeof window !== 'undefined'` and read directly from `localStorage` (`getStoredProjectStage`, `getStoredProjectMilestones`). During SSR, `window` was undefined so server HTML rendered database/seed fallbacks, while client initial hydration read browser `localStorage`, producing conflicting virtual DOM trees in [ProjectLifecycleStepper](file:///D:/giomj/Projects/engineer-docs-collab/components/lifecycle/project-lifecycle-stepper.tsx) and gate calculations. Additionally, [noc-data-table.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-data-table.tsx) and [noc-inspector-drawer.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-inspector-drawer.tsx) rendered `paymentFee.toLocaleString()` without locale pinning, and `calculateDaysRemaining` in [lib/noc-tracker.ts](file:///D:/giomj/Projects/engineer-docs-collab/lib/noc-tracker.ts) used local `.setHours()` on UTC ISO dates.
@@ -581,7 +590,7 @@
   - Root Cause: In [components/noc/authority-result-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/authority-result-modal.tsx), the official document input label and placeholder state `Official NOC Certificate / Document URL (Optional)` and `https://... or certificate ref`. When user inputs a plain text certificate reference such as `CERT-DEWA-APPROVED`, [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts) attempted saving it directly into `project_nocs.file_url`. PostgreSQL enforces `project_nocs_file_url_check` (`CHECK (file_url IS NULL OR file_url ~* '^https?://')`), which rejected plain text references.
   - Fixes Implemented:
     - In [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts): Updated `recordAuthorityDecision` to check if `officialDocumentUrl` is an HTTP/HTTPS URL. If a URL, saves to `file_url`; if a text certificate reference (e.g. `CERT-DEWA-APPROVED`), safely sets `file_url: null` and persists the reference to `remarks` (`Certificate #${trimmedDoc}`) and the audit log metadata.
-    - In [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts): Guarded `resubmitNocRevision` against setting non-URL filenames into `file_url`.
+    - In [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>): Guarded `resubmitNocRevision` against setting non-URL filenames into `file_url`.
     - In [scripts/verify-authority-engineer.ts](file:///D:/giomj/Projects/engineer-docs-collab/scripts/verify-authority-engineer.ts): Added `TC-AE-13` verifying URL vs plain reference isolation against database check constraint rules.
   - Verification:
     - Tested database updates directly: `CERT-DEWA-APPROVED` saved cleanly without triggering `project_nocs_file_url_check`.
@@ -589,11 +598,11 @@
     - Verified `npx tsc --noEmit` and `pnpm run build` pass with zero errors across all 24 routes.
 
 - Resolved Statutory Submission and Authority Decision Foreign Key Constraint Bug:
-  - Root Cause: Submitting NOC application in [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts) attempted to update `status_code` to `'submitted'`, and recording an obtained decision attempted to set `status_code` to `'obtained'`. The foreign key constraint `project_nocs_status_code_fkey` references `public.noc_statuses(code)`. Valid status codes in `noc_statuses` are `'applied'` (label: "Applied (under review)") and `'approved'` (label: "Approved"). Attempting to insert `'submitted'` or `'obtained'` violated `project_nocs_status_code_fkey`. Additionally, `resubmitNocRevision` in [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts) attempted to set uppercase `'NOT_STARTED'` instead of lowercase `'not_started'`.
+  - Root Cause: Submitting NOC application in [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts) attempted to update `status_code` to `'submitted'`, and recording an obtained decision attempted to set `status_code` to `'obtained'`. The foreign key constraint `project_nocs_status_code_fkey` references `public.noc_statuses(code)`. Valid status codes in `noc_statuses` are `'applied'` (label: "Applied (under review)") and `'approved'` (label: "Approved"). Attempting to insert `'submitted'` or `'obtained'` violated `project_nocs_status_code_fkey`. Additionally, `resubmitNocRevision` in [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>) attempted to set uppercase `'NOT_STARTED'` instead of lowercase `'not_started'`.
   - Fixes Implemented:
     - In [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts): Updated `submitNocApplication` to set `status_code: 'applied'`.
     - In [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts): Updated `recordAuthorityDecision` to set `status_code: 'approved'`.
-    - In [app/(app)/noc-tracker/actions.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts): Updated `resubmitNocRevision` to set `status_code: 'not_started'`.
+    - In [app/(app)/noc-tracker/actions.ts](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/noc-tracker/actions.ts>): Updated `resubmitNocRevision` to set `status_code: 'not_started'`.
     - In [lib/server/noc-data.ts](file:///D:/giomj/Projects/engineer-docs-collab/lib/server/noc-data.ts): Added `applied: 'Submitted'` to `statusMap` so database rows with `status_code: 'applied'` correctly display `'Submitted'` with the blue badge in the frontend UI.
   - Verification:
     - Directly verified hypothesis and fix against database via test script: `status_code = 'submitted'` triggers the foreign key violation, while `status_code = 'applied'` succeeds cleanly.
@@ -645,9 +654,9 @@
   - Captured preview screenshot in docs/screenshots/custom-scrollbar.png.
 
 - Added Engineering Specialization workflow in user invitations and directory view:
-  - Augmented [invite-user-dialog.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/invite-user-dialog.tsx) with dynamic Engineering Specialty selector when role is engineer (Architectural Engineer, MEP Engineer, Structural Engineer, Civil Engineer, Custom).
+  - Augmented [invite-user-dialog.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/invite-user-dialog.tsx>) with dynamic Engineering Specialty selector when role is engineer (Architectural Engineer, MEP Engineer, Structural Engineer, Civil Engineer, Custom).
   - Automatically appends specialization alongside name (e.g. Liam Thorne (Architectural Engineer)) upon invitation with live display preview.
-  - Enhanced [page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/page.tsx) user table to parse parenthetical specialty tags and render dedicated secondary badge beside engineer's base name.
+  - Enhanced [page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/users/page.tsx>) user table to parse parenthetical specialty tags and render dedicated secondary badge beside engineer's base name.
   - Typed DYNAMIC_SEGMENT_LABEL in [app-breadcrumbs.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/layout/app-breadcrumbs.tsx) to resolve implicit any compilation error.
 
 - Corrected root breadcrumb href and active navigation resolution for Dashboard:
@@ -661,7 +670,6 @@
 - Updated self-identity verification check in `app/(app)/users/page.tsx`:
   - Strengthened `isSelf` condition to compare both `u.id === me.id` and normalized email `u.email?.toLowerCase() === me.email?.toLowerCase()`.
   - Ensures logged-in user row correctly receives "you" badge and disables self-demotion role selection even if authentication IDs differ across profiles.
-
 
 - Built 2-phase project registration wizard in `app/(app)/projects/new/project-form.tsx`:
   - Added Phase 1 (Scope & Commercials) and Phase 2 (Consultant Staffing) wizard stepper with active indicators.
@@ -1283,8 +1291,6 @@
   - Created `app/page.tsx` server route as a defense-in-depth fallback redirecting based on session status.
   - Verified TypeScript compilation (`tsc --noEmit`) and production build (`next build`) pass with 0 errors.
 
-
-
 - Refactored engineering drawing review modal in `components/review/drawing-review-modal.tsx`:
   - Resolved modal horizontal clipping and layout overflow: added `sm:max-w-2xl md:max-w-3xl w-full` to override default `sm:max-w-md` constraints in `DialogContent`.
   - Eliminated awkward horizontal scrollbar by enforcing `overflow-x-hidden` and wrapping action buttons with `flex-wrap gap-2.5`.
@@ -1303,15 +1309,14 @@
 
 - Implemented accidental exit prevention and outside-click protection for project registration modal:
   - Configured `disablePointerDismissal` on Base UI `Dialog` in [project-dialog-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-dialog-modal.tsx) to prevent accidental closure when clicking backdrop.
-  - Added `ProjectModalContext` to track form dirty status between [project-form.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx) and [project-dialog-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-dialog-modal.tsx).
+  - Added `ProjectModalContext` to track form dirty status between [project-form.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx>) and [project-dialog-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-dialog-modal.tsx).
   - Added exit confirmation dialog intercepting Escape key, top-right close icon, and cancel button when unsaved changes exist.
   - Added browser `beforeunload` listener while form is dirty to guard against accidental page reloads or tab closures.
-  - Added team profiles data fetch to intercepted route [page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/new/page.tsx) so consultant assignments populate in modal Step 2.
+  - Added team profiles data fetch to intercepted route [page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/new/page.tsx>) so consultant assignments populate in modal Step 2.
   - Resolved modal persistence bug on successful project creation:
     - Added `closeModal` to `ProjectModalContext` in [project-dialog-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-dialog-modal.tsx) that sets `isOpen = false`, unmounts the modal from the DOM, and navigates to `/noc-tracker` with `router.refresh()`.
-    - Updated `submitProject` in [project-form.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx) to invoke `modalContext.closeModal()` instead of leaving the modal open via unhandled `router.push`.
+    - Updated `submitProject` in [project-form.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx>) to invoke `modalContext.closeModal()` instead of leaving the modal open via unhandled `router.push`.
   - Verified compilation with `npx tsc --noEmit` (0 errors) and `pnpm build` (24/24 routes compiled cleanly).
-
 
 ## Session 2026-10-31
 
@@ -1332,19 +1337,18 @@
 - Added intercepted route and modal for project documents:
   - Created [project-documents-modal-dialog.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-documents-modal-dialog.tsx) using Base UI `Dialog` for smooth router-backed overlay dismissal.
   - Created [project-documents-view.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-documents-view.tsx) with document submittals table, real-time search, discipline filter tabs (with counts), status filter dropdown, summary counters, and secure single-click download actions.
-  - Implemented intercepted route [app/(app)/@modal/(.)projects/[code]/documents/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/documents/page.tsx) to render document details directly over the projects directory on client navigation without losing scroll or filters.
-  - Implemented standalone route [app/(app)/projects/[code]/documents/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/[code]/documents/page.tsx) with breadcrumb back navigation for direct URL navigation, bookmarking, and hard reloads.
+  - Implemented intercepted route [app/(app)/@modal/(.)projects/[code]/documents/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/documents/page.tsx>) to render document details directly over the projects directory on client navigation without losing scroll or filters.
+  - Implemented standalone route [app/(app)/projects/[code]/documents/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/[code]/documents/page.tsx>) with breadcrumb back navigation for direct URL navigation, bookmarking, and hard reloads.
   - Updated [projects-workspace-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/projects-workspace-client.tsx) to link "Documents" in card view and "Docs" in table view to `/projects/${project.code}/documents`.
   - Verified build with Next.js Turbopack (`npm run build`): compiled 25 routes with 0 errors.
 
 - Updated intercepted route to clean `/projects/[code]` URL scheme:
-  - Created intercepted route [app/(app)/@modal/(.)projects/[code]/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/page.tsx) to intercept `/projects/[code]`.
-  - Created standalone fallback route [app/(app)/projects/[code]/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/[code]/page.tsx) for direct navigation and browser reloads.
+  - Created intercepted route [app/(app)/@modal/(.)projects/[code]/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/[code]/page.tsx>) to intercept `/projects/[code]`.
+  - Created standalone fallback route [app/(app)/projects/[code]/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/[code]/page.tsx>) for direct navigation and browser reloads.
   - Removed outdated `[code]/documents` subdirectories from both `@modal/(.)projects` and `projects`.
   - Cleared stale `.next/types/validator.ts` cache that caused missing module errors (`TS2307`).
   - Updated [projects-workspace-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/projects-workspace-client.tsx) card code, card title, Documents button, table row code, table row title, and Docs button to link to `/projects/${project.code}`.
   - Verified with `npx tsc --noEmit`: 0 errors.
-
 
 ## Session 2026-11-01
 
@@ -1358,7 +1362,7 @@
       - Added high-density secondary badge with `HardHat` icon (`lucide-react`) beside the `Shield` role badge in the dropdown header.
       - Updated trigger button subtitle to show `${roleLabel} • ${engineeringSpecialty}` with tooltip and expanded max-width (`max-w-36 md:max-w-48`) for responsive readability.
     - Updated [components/layout/app-shell.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/layout/app-shell.tsx) to pass optional `specialty` and `engineering_specialty`.
-    - Updated [lib/auth.ts](file:///D:/giomj/Projects/engineer-docs-collab/lib/auth.ts) and [app/(app)/layout.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/layout.tsx) to extract and forward `specialty` in session context.
+    - Updated [lib/auth.ts](file:///D:/giomj/Projects/engineer-docs-collab/lib/auth.ts) and [app/(app)/layout.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/layout.tsx>) to extract and forward `specialty` in session context.
     - Added reference screenshot in [docs/screenshots/user-profile-menu-engineer-specialty.png](file:///D:/giomj/Projects/engineer-docs-collab/docs/screenshots/user-profile-menu-engineer-specialty.png).
   - Verification:
     - `npx tsc --noEmit` passed with 0 errors.
@@ -1387,19 +1391,17 @@
     - `npx tsc --noEmit` passed with 0 errors.
     - `pnpm build` passed compiling all 24 static and dynamic routes cleanly.
 
-
 - Implemented High-Density Zero-CLS Loading Skeletons with React Loading Skeleton:
   - Background & Objective: Implement accessible, zero-CLS `loading.tsx` skeletons across `app/(app)/account`, `app/(app)/audit-logs`, `app/(app)/archive`, and `app/(app)/review` using `react-loading-skeleton` and UI/UX Pro Max design intelligence.
   - Implementation:
-    - Designed [app/(app)/account/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/loading.tsx) matching Account Profile & Settings layout with user identity card, personal details inputs, password/security form, and project assignment chips.
-    - Designed [app/(app)/audit-logs/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/audit-logs/loading.tsx) matching AuditLogsWorkspace layout with header export action, 4 metric KPI tiles, search & category pill filters, and 6-column compliance ledger table.
-    - Designed [app/(app)/archive/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/loading.tsx) matching Archive document table with document numbers, titles, projects, previous status badges, archiver metadata, and download/restore/purge actions.
-    - Designed [app/(app)/review/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/review/loading.tsx) matching ReviewQueueTable layout with pending count badge, search toolbar, discipline & project filters, and technical review table with escalation indicators.
+    - Designed [app/(app)/account/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/loading.tsx>) matching Account Profile & Settings layout with user identity card, personal details inputs, password/security form, and project assignment chips.
+    - Designed [app/(app)/audit-logs/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/audit-logs/loading.tsx>) matching AuditLogsWorkspace layout with header export action, 4 metric KPI tiles, search & category pill filters, and 6-column compliance ledger table.
+    - Designed [app/(app)/archive/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/loading.tsx>) matching Archive document table with document numbers, titles, projects, previous status badges, archiver metadata, and download/restore/purge actions.
+    - Designed [app/(app)/review/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/review/loading.tsx>) matching ReviewQueueTable layout with pending count badge, search toolbar, discipline & project filters, and technical review table with escalation indicators.
     - Integrated `SkeletonTheme` using `var(--skeleton-base)` and `var(--skeleton-highlight)` for light/dark mode adaptation.
     - Enforced accessibility with `role="status"`, `aria-busy="true"`, `aria-live="polite"`, `<span className="sr-only">`, and `aria-hidden="true"`.
   - Verification:
     - `pnpm build` verified 24/24 static and dynamic routes compiled with zero errors.
-
 
 ## Session 2026-11-02
 
@@ -1421,7 +1423,7 @@
   - Implementation:
     - Updated [types/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/types/noc.ts): Added `disciplineStatus?: ProjectDisciplineStatus` to `StageMilestoneDates`.
     - Created `updateProjectDisciplineStatusAction` in [app/actions/noc.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/noc.ts): Persists discipline progress and specialist records directly into `projects.milestones.disciplineStatus` with audit logging and path revalidation.
-    - Updated [app/(app)/dashboard/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/dashboard/page.tsx): Hydrates `initialDisciplineStatuses` directly from `project.milestones.disciplineStatus` for all authenticated roles.
+    - Updated [app/(app)/dashboard/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/dashboard/page.tsx>): Hydrates `initialDisciplineStatuses` directly from `project.milestones.disciplineStatus` for all authenticated roles.
     - Updated [components/dashboard/executive-dashboard-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/executive-dashboard-client.tsx): Initializes `disciplineStatuses` with server-hydrated data and calls `updateProjectDisciplineStatusAction` whenever disciplines, authority stages, or specialist studies are updated.
     - Updated [components/dashboard/use-dashboard-data.ts](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/use-dashboard-data.ts): Excludes completed projects from triggering urgent `expiringNocs` renewal alerts, aligning with statutory lifecycle where completed/handed over projects have no active site permits to renew.
     - Updated [components/noc/noc-alert-banner.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-alert-banner.tsx): Explicitly checks `Boolean(i.expiryDate)` so permanent clearances never trigger false expiry warnings.
@@ -1433,9 +1435,9 @@
   - Implementation:
     - Project Code Auto-Generation & Availability Verification:
       - Implemented [getNextProjectCode](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) and [checkProjectCodeAvailability](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) to calculate the next sequential project code for the current year (`YY` + 3 digits, e.g. `26004`) across database records and seed projects.
-      - Updated [project-form.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx) adding auto-fill on mount, an **Auto-Generate** button (`Sparkles` icon), and on-blur code availability status messages.
+      - Updated [project-form.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx>) adding auto-fill on mount, an **Auto-Generate** button (`Sparkles` icon), and on-blur code availability status messages.
     - Contract Schedules & Baseline Dates in Project Registration:
-      - Added optional Contract Schedules section in Step 1 of [project-form.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx) with separate date fields for Design (commencement and completion) and Supervision (commencement and target completion).
+      - Added optional Contract Schedules section in Step 1 of [project-form.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/project-form.tsx>) with separate date fields for Design (commencement and completion) and Supervision (commencement and target completion).
       - Updated [createProject](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) to populate contract schedules into `projects.milestones` during project initialization.
     - Statutory Baseline NOC Instantiation Fallback:
       - Updated [createProject](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/admin.ts) to clone statutory baseline NOC items and deliverable checklists from canonical templates when registered under authorities with unseeded matrix templates.
@@ -1459,19 +1461,19 @@
 - Implemented Loading Fallbacks, Impeccable Critique Remediation & Account Profile Page:
   - Background & Objective: Implement route-specific loading states using `react-loading-skeleton` across `/account`, `/audit-logs`, `/archive`, and `/review`. Evaluate via UX heuristic critique and remediate all identified P0, P1, and P2 defects.
   - Implementation:
-    - Account Route Implementation ([account/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/page.tsx), [account-workspace.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/account-workspace.tsx), [account/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/loading.tsx)):
+    - Account Route Implementation ([account/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/page.tsx>), [account-workspace.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/account-workspace.tsx>), [account/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/account/loading.tsx>)):
       - Implemented full self-service account profile and credentials interface matching the 3-column skeleton layout (resolving P0 phantom UI layout collapse).
       - Added server actions in [account.ts](file:///D:/giomj/Projects/engineer-docs-collab/app/actions/account.ts) for `updateAccountProfile` and `updateAccountPassword` with compliance audit logging (`USER_UPDATE`, `USER_PASSWORD_CHANGE`).
       - Rendered user avatar badge, identity card, role and site office credentials, and assigned projects grid.
     - Outdoor High-Glare Contrast Remediation ([app/globals.css](file:///D:/giomj/Projects/engineer-docs-collab/app/globals.css)):
       - Raised light-mode `--skeleton-base` to `#cbd5e1` and `--skeleton-highlight` to `#e2e8f0` to meet WCAG 3:1 graphical element contrast under direct Dubai sunlight.
-    - Accessible Landmark Preservation ([audit-logs/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/audit-logs/loading.tsx)):
+    - Accessible Landmark Preservation ([audit-logs/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/audit-logs/loading.tsx>)):
       - Replaced `<main aria-hidden="true">` with `<div aria-hidden="true">` to preserve top-level `<main>` landmark discoverability for screen reader users during hydration.
       - Removed unreferenced `date` and `time` properties from mock `ROWS` structure.
-    - Review Queue Spacing & Token Alignment ([review/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/review/loading.tsx)):
+    - Review Queue Spacing & Token Alignment ([review/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/review/loading.tsx>)):
       - Nested toolbar and review table in `<div className="space-y-4">` to match `ReviewQueueTable`, eliminating 8px layout reflow upon mount.
       - Updated review count badge skeleton radius to 4px (`r={4}`) conforming to `DESIGN.md` status badge tokens.
-    - Archive Action Button Consistency ([archive/loading.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/loading.tsx)):
+    - Archive Action Button Consistency ([archive/loading.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/archive/loading.tsx>)):
       - Set `hasPurge: true` uniformly across all row skeletons, avoiding flickering action slots during data loading.
   - Verification:
     - Executed `pnpm build`: all 24 routes compiled cleanly with 0 TypeScript or layout errors.
@@ -1526,7 +1528,6 @@
     - pnpm exec tsc --noEmit passed with 0 errors.
     - pnpm exec eslint passed on all modified components with 0 errors and 0 warnings.
     - pnpm run build compiled all 24 static and dynamic routes cleanly in Turbopack.
-
 
 - Resolved UUID Syntax Error on Discipline & Specialist Updates:
   - Background & Objective: Resolves `invalid input syntax for type uuid: "26004"` toast error when updating discipline progress, authority review stages, and specialist studies from `/noc-tracker/[projectID]` or `/dashboard`.
@@ -1604,20 +1605,20 @@
 - Replaced Intercepted Route Project Registration with Client-Side UI Modal:
   - Background & Objective: Removed fragile Next.js parallel/intercepting route `app/(app)/@modal/(.)projects/new` to prevent production routing, browser history, and cache issues, replacing it with a clean client-side UI modal on the `/projects` workspace.
   - Implementation:
-    - [app/(app)/@modal/(.)projects/new](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/new):
+    - [app/(app)/@modal/(.)projects/new](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/@modal/(.)projects/new>):
       - Deleted the intercepted route directory and its page component.
     - [components/projects/project-dialog-modal.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/project-dialog-modal.tsx):
       - Refactored component to accept controlled `open` and `onOpenChange` props.
       - Removed reliance on `router.back()` so modal close and discard operations operate purely in local UI state without disturbing browser navigation history.
       - Maintained unsaved changes safeguard with discard confirmation dialog.
-    - [app/(app)/projects/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/page.tsx):
+    - [app/(app)/projects/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/page.tsx>):
       - Added `searchParams` inspection for `create=true` or `new=true` deep link opening.
       - Fetched master authorities via `getMasterAuthorities()` and passed them directly to `ProjectsWorkspaceClient`.
     - [components/projects/projects-workspace-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/projects/projects-workspace-client.tsx):
       - Converted "Register Project" button from Next.js `<Link>` to interactive button triggering `isCreateModalOpen`.
       - Mounted `ProjectDialogModal` alongside other project action modals (`ProjectTeamDialog`, `DeleteProjectDialog`).
       - Cleaned up `create=true` search parameter on modal dismissal using `router.replace`.
-    - [app/(app)/projects/new/page.tsx](file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/page.tsx):
+    - [app/(app)/projects/new/page.tsx](<file:///D:/giomj/Projects/engineer-docs-collab/app/(app)/projects/new/page.tsx>):
       - Converted direct access route into a clean redirect to `/projects?create=true` for backwards compatibility.
     - [components/dashboard/executive-dashboard-client.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/dashboard/executive-dashboard-client.tsx), [components/noc/noc-project-picker.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/noc/noc-project-picker.tsx), and [components/layout/command-menu.tsx](file:///D:/giomj/Projects/engineer-docs-collab/components/layout/command-menu.tsx):
       - Updated project registration links and command menu shortcuts to target `/projects?create=true`.
@@ -1629,13 +1630,13 @@
   - Root cause: `EMAIL_FROM` unset, so Resend sandbox sender `onboarding@resend.dev` delivered only to the account owner.
   - [lib/email/client.ts](lib/email/client.ts): SMTP transport and `sendMail`; env `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
   - [lib/email/notifications.ts](lib/email/notifications.ts), [app/actions/admin.ts](app/actions/admin.ts): use `sendMail`; `inviteUser` returns `warning` when the email fails.
-  - [app/(app)/users/invite-user-dialog.tsx](app/(app)/users/invite-user-dialog.tsx): shows warning toast.
+  - [app/(app)/users/invite-user-dialog.tsx](<app/(app)/users/invite-user-dialog.tsx>): shows warning toast.
   - Removed `resend`; added `nodemailer`, `@types/nodemailer`. `.env.example` updated.
 
 - Redesigned project registration form and manage-team dialog to reduce visual clutter.
   - [components/projects/team-assignment-fields.tsx](components/projects/team-assignment-fields.tsx): new shared `TeamAssignmentFields`, `TEAM_FIELDS` config, `collectMembers`; replaces 16 duplicated `useState` role fields and two separate pickers. `ProfileItem` moved here.
   - [components/projects/project-team-dialog.tsx](components/projects/project-team-dialog.tsx): removed duplicate header, context pill bar, boxed sections; Save disabled until a change is made.
-  - [app/(app)/projects/new/project-form.tsx](app/(app)/projects/new/project-form.tsx): stepper circles replaced by "Step n of 2" line; required fields only on first view; contract values/dates and notification emails collapse into `<details>` sections that auto-open on validation errors; shortened labels and helper text.
+  - [app/(app)/projects/new/project-form.tsx](<app/(app)/projects/new/project-form.tsx>): stepper circles replaced by "Step n of 2" line; required fields only on first view; contract values/dates and notification emails collapse into `<details>` sections that auto-open on validation errors; shortened labels and helper text.
   - [components/projects/project-dialog-modal.tsx](components/projects/project-dialog-modal.tsx): shorter title, removed description.
   - Verification: `tsc` and `eslint` clean for changed files. Pre-existing `tsc` error in `app/(app)/projects/page.tsx:26` (searchParams typing), not from this change.
 
@@ -1643,14 +1644,14 @@
   - [supabase/migrations/20261107000000_add_project_summary.sql](supabase/migrations/20261107000000_add_project_summary.sql): new nullable `projects.summary` column, max 500 characters. Not yet applied.
   - [types/database.ts](types/database.ts): added `summary` to `projects` Row, Insert, Update.
   - [app/actions/admin.ts](app/actions/admin.ts): `createProject` takes `summary` and stores it; removed the unused `description` input field (the `description` column still holds the project name).
-  - [app/(app)/projects/new/project-form.tsx](app/(app)/projects/new/project-form.tsx): optional Description textarea with counter under Project name; email fields get party icon labels (client blue with building, contractor amber with hard hat) and one chip per parsed address, invalid ones red with a warning icon.
+  - [app/(app)/projects/new/project-form.tsx](<app/(app)/projects/new/project-form.tsx>): optional Description textarea with counter under Project name; email fields get party icon labels (client blue with building, contractor amber with hard hat) and one chip per parsed address, invalid ones red with a warning icon.
   - Fallback: if the migration is not applied, `createProject` retries with core columns and the description is dropped.
   - Verification: `tsc` and `eslint` clean.
 
 - Allowed several people per project team slot (RE, AM, AE, DC, Arch, Struct, MEP, Civil); no schema change.
   - [lib/team-assignment.ts](lib/team-assignment.ts): new pure module with `TEAM_FIELDS`, `TeamAssignment` (`Record<TeamKey, string[]>`), `createEmptyTeam`, `collectMembers` (de-duplicates a person picked in two slots, first slot wins), `isSameTeam`, `groupMembersByRole`. Tests in `lib/team-assignment.test.ts`, run with `pnpm test` (Node built-in runner, no new dependency).
   - [components/projects/team-assignment-fields.tsx](components/projects/team-assignment-fields.tsx): single picker replaced by a chip multi-select; picker stays open for repeated adds and hides people already chosen in the slot.
-  - [components/projects/project-team-dialog.tsx](components/projects/project-team-dialog.tsx), [app/(app)/projects/new/project-form.tsx](app/(app)/projects/new/project-form.tsx): array state; Save enables only when the set of people changes, not their order.
+  - [components/projects/project-team-dialog.tsx](components/projects/project-team-dialog.tsx), [app/(app)/projects/new/project-form.tsx](<app/(app)/projects/new/project-form.tsx>): array state; Save enables only when the set of people changes, not their order.
   - [types/noc.ts](types/noc.ts), [lib/server/noc-data.ts](lib/server/noc-data.ts): added `assignedMembers` (id and name arrays); `assignedRoles` stays a joined display string so cards, table, search and filters keep working; removed `assignedMemberIds`.
   - [components/noc/noc-project-header.tsx](components/noc/noc-project-header.tsx): shows the full joined list.
   - Decision: project cards and table show the joined names truncated with a tooltip, not "first name plus +N".
@@ -1666,7 +1667,7 @@
   - [lib/server/project-edit-details.ts](lib/server/project-edit-details.ts): loads the editable fields per project id; the page calls it only when the user can create projects.
   - [components/projects/project-edit-dialog.tsx](components/projects/project-edit-dialog.tsx): dialog with name, description, stage, master authority, client and contractor names and emails; code is read-only; Save enables only after a change; warns when the authority changes.
   - [components/projects/projects-workspace-client.tsx](components/projects/projects-workspace-client.tsx): "Edit project" button on cards, "Edit" in the table; card header shows "N assigned" instead of "8 disciplines"; role tiles wrap to two lines.
-  - [app/(app)/projects/new/project-form.tsx](app/(app)/projects/new/project-form.tsx): `STAGE_LABELS` now imported from `lib/project-edit.ts`.
+  - [app/(app)/projects/new/project-form.tsx](<app/(app)/projects/new/project-form.tsx>): `STAGE_LABELS` now imported from `lib/project-edit.ts`.
   - Decisions: contract amounts, dates and project code are not editable. Changing the master authority does not regenerate the NOCs already created. Permission reuses `project.create`, no new permission and no migration.
   - Verification: `pnpm test` 14/14 (schema tests failed first), `pnpm lint` and `tsc --noEmit` clean.
   - Not verified: browser walkthrough, screenshot and video.
@@ -1678,8 +1679,8 @@
   - Gaps found and listed on the page: forgot-password placeholder, notifications bell placeholder, no NOC alert emails (only invites), admin cannot decide escalated drawings from the review modal, archived user redirect loop, fee payments and NOC resubmissions not audit-logged.
 
 - Fixed: NOC fee payments and NOC resubmissions now write to the audit log.
-  - [app/(app)/noc-tracker/actions.ts](app/(app)/noc-tracker/actions.ts): `recordNocFeePayment` writes `NOC_FEE_RECORDED` (fee, payer type, whether a receipt was attached); `resubmitNocRevision` writes `NOC_RESUBMITTED` (new revision, previous rejection reason). Both insert after the save succeeds, same pattern as the requirement actions.
-  - [app/(app)/audit-logs/audit-logs-workspace.tsx](app/(app)/audit-logs/audit-logs-workspace.tsx): summary text for both actions; `NOC_RESUBMITTED` uses the blue badge like submitted and fee recorded. Both already fall under the NOCs filter because of the `NOC_` prefix.
+  - [app/(app)/noc-tracker/actions.ts](<app/(app)/noc-tracker/actions.ts>): `recordNocFeePayment` writes `NOC_FEE_RECORDED` (fee, payer type, whether a receipt was attached); `resubmitNocRevision` writes `NOC_RESUBMITTED` (new revision, previous rejection reason). Both insert after the save succeeds, same pattern as the requirement actions.
+  - [app/(app)/audit-logs/audit-logs-workspace.tsx](<app/(app)/audit-logs/audit-logs-workspace.tsx>): summary text for both actions; `NOC_RESUBMITTED` uses the blue badge like submitted and fee recorded. Both already fall under the NOCs filter because of the `NOC_` prefix.
   - Decisions: receipt link is not stored in the log, only a yes/no flag. No migration, since `audit_log.action` is free text.
   - Verification: `tsc --noEmit` clean. Not run in browser.
   - User workflow: on the NOC tracker, record a fee or resubmit a rejected NOC as before. Admin then sees a new row in Activity log (filter NOCs) with who, when and the details.
@@ -1702,7 +1703,7 @@
   - [lib/auth.ts](lib/auth.ts): `requireUser()` redirects to `/auth/inactive` when a session exists but the profile is unusable; no session still goes to `/login`.
   - [app/auth/inactive/route.ts](app/auth/inactive/route.ts): signs the session out and redirects to `/login?error=...` with an archived-account message.
   - [proxy.ts](proxy.ts): `/auth/inactive` is a lifecycle route.
-  - [app/(auth)/login/page.tsx](app/(auth)/login/page.tsx), [login-form.tsx](app/(auth)/login/login-form.tsx): the page reads `?error=` and the form shows it in the existing alert. This also surfaces the invite and reset link errors set by `/auth/confirm`, which were never displayed before.
+  - [app/(auth)/login/page.tsx](<app/(auth)/login/page.tsx>), [login-form.tsx](<app/(auth)/login/login-form.tsx>): the page reads `?error=` and the form shows it in the existing alert. This also surfaces the invite and reset link errors set by `/auth/confirm`, which were never displayed before.
   - Decisions: no test framework covers auth routes, so no automated test; the fix is one redirect path for both fresh sign-in and sessions archived while signed in.
   - Verification: `tsc --noEmit` and eslint clean. Not run in browser.
   - User workflow: an archived user signs in with the correct password, lands on the sign-in page once, and sees "This account has been archived. Contact your system administrator." Wrong password still shows the existing credentials error.
@@ -1732,7 +1733,7 @@
 - Fixed (C1): matrix RPCs trusted a caller-supplied `p_caller_id`.
   - Root cause: `save_matrix_item_atomic`, `create_matrix_item_atomic` and `propagate_matrix_item_change` were `SECURITY DEFINER` with no `search_path`, and checked the role of whichever user id the caller passed. Anyone able to call the RPC could pass an admin's id.
   - [supabase/migrations/20261108010000_harden_matrix_rpcs.sql](supabase/migrations/20261108010000_harden_matrix_rpcs.sql): moves the two implementations to `private`, revokes direct access, and adds same-signature `public` wrappers (`SECURITY DEFINER`, `search_path = ''`) that raise unless `p_caller_id = auth.uid()`. The legacy `propagate_matrix_item_change` becomes `SECURITY INVOKER`. `anon` and `PUBLIC` lose `EXECUTE`.
-  - No app or `types/database.ts` change: signatures are identical and [noc-matrix/actions.ts](app/(app)/noc-matrix/actions.ts) already passes the session user id.
+  - No app or `types/database.ts` change: signatures are identical and [noc-matrix/actions.ts](<app/(app)/noc-matrix/actions.ts>) already passes the session user id.
   - NOT applied; needs user confirmation. Not executed against any database (no local Postgres tooling available).
   - Drift risk: the live DB has functions not in the repo (`next_project_code`, `example`), so confirm the three live signatures match before applying.
 
@@ -1758,8 +1759,8 @@
 - Fixed (H1 to H9): review state machine, revision upload, NOC state checks, matrix reorder and matrix access.
   - H1/H2 [app/actions/reviews.ts](app/actions/reviews.ts): `moveDocumentStatus` compare-and-set (`.eq(status).select('id')`, exactly one row) replaces blind updates in both review actions, so an RLS-blocked update can no longer leave a phantom `document_reviews` row. First-level review is limited to Resident Engineer and Admin. Rollback uses the admin client because the RE policy only matches `submitted` rows. `isResidentEngineerAbsent` is no longer exported (it was a public server action), uses the admin client, counts only active REs and fails closed on error.
   - H3/H4 [app/actions/documents.ts](app/actions/documents.ts): revision upload requires status `rejected` for every role and ownership for Engineer and Authority Engineer; the admin-client update is compare-and-set on status and revision; previous file path and name go into the audit metadata as revision history. Engineer uploads now require a valid discipline and an assigned discipline on `project_members` (fail closed).
-  - H6/H7 [app/actions/noc.ts](app/actions/noc.ts), [noc-tracker/actions.ts](app/(app)/noc-tracker/actions.ts): resubmit needs `noc.tracker.update` and a `rejected` NOC; authority decision needs `applied`; submit refuses `applied` and `approved`. All updates are compare-and-set. History insert now follows the update and reverts it on failure. The statutory waiver no longer writes `override_reason` (it silently disabled the prerequisite-sequence gate); it stays in the `NOC_SUBMITTED` audit metadata.
-  - H8 [noc-matrix/actions.ts](app/(app)/noc-matrix/actions.ts): `reorderMatrixSequences` calls new RPC `reorder_matrix_items_atomic`, which parks sequences, remaps `blocking_sequence_no`, syncs project NOCs and logs the REORDER revision in one transaction. `types/database.ts` updated by hand.
+  - H6/H7 [app/actions/noc.ts](app/actions/noc.ts), [noc-tracker/actions.ts](<app/(app)/noc-tracker/actions.ts>): resubmit needs `noc.tracker.update` and a `rejected` NOC; authority decision needs `applied`; submit refuses `applied` and `approved`. All updates are compare-and-set. History insert now follows the update and reverts it on failure. The statutory waiver no longer writes `override_reason` (it silently disabled the prerequisite-sequence gate); it stays in the `NOC_SUBMITTED` audit metadata.
+  - H8 [noc-matrix/actions.ts](<app/(app)/noc-matrix/actions.ts>): `reorderMatrixSequences` calls new RPC `reorder_matrix_items_atomic`, which parks sequences, remaps `blocking_sequence_no`, syncs project NOCs and logs the REORDER revision in one transaction. `types/database.ts` updated by hand.
   - H9: `/noc-matrix` and the template and revision reads need `noc.matrix.view`; master authority creation needs `authority.master.manage`.
   - Migration [20261108030000_harden_review_documents_matrix.sql](supabase/migrations/20261108030000_harden_review_documents_matrix.sql): active-RE AM policy, `BEFORE UPDATE` guards on `documents` (column whitelist plus legal status moves) and `projects` (RE and AM limited to milestones and stage), the RPC, and matrix read policies. NOT applied to any database.
   - Assumptions: revisions only after rejection for all roles; decisions only on `applied` NOCs; service-role writes (no `auth.uid`) bypass the triggers.
