@@ -35,9 +35,9 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { navFor, type Capability } from '@/lib/permissions';
+import type { NotificationItem } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 
-// Navigation grouping and icon metadata.
 const NAV_META = {
   'dashboard.view': { group: 'Overview', icon: LayoutDashboard },
   'project.view': { group: 'Overview', icon: Building2 },
@@ -70,30 +70,26 @@ interface AppShellProps {
   roleLabel: string;
   onSignOut: () => Promise<void>;
   badges?: Record<string, number>;
+  notifications?: NotificationItem[];
   children: ReactNode;
 }
 
-// Redesigned application shell with collapsible sidebar and comprehensive header utilities.
 export function AppShell({
   user,
   roleLabel,
   onSignOut,
   badges = {},
+  notifications = [],
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
-  // Restore sidebar state from localStorage safely after mount.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('cvtec_edms_sidebar_collapsed');
-      if (stored !== null) {
-        window.setTimeout(() => setCollapsed(stored === 'true'), 0);
-      }
-    } catch {
-      // Handle private browsing or blocked storage
+    const stored = localStorage.getItem('cvtec_edms_sidebar_collapsed');
+    if (stored !== null) {
+      window.setTimeout(() => setCollapsed(stored === 'true'), 0);
     }
   }, []);
 
@@ -105,7 +101,6 @@ export function AppShell({
     });
   };
 
-  // Keyboard shortcut Ctrl+B or Cmd+B to toggle sidebar state.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
@@ -141,10 +136,10 @@ export function AppShell({
     items.map((i) => [i.href as string, i.label]),
   );
 
-  // Close mobile drawer on Escape key.
   useEffect(() => {
     if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    const onKey = (e: KeyboardEvent) =>
+      e.key === 'Escape' && setMobileOpen(false);
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
@@ -238,7 +233,7 @@ export function AppShell({
                 onToggleSidebar={toggleCollapsed}
                 onSignOut={onSignOut}
               />
-              <NotificationsPopover />
+              <NotificationsPopover items={notifications} />
               <ThemeToggle />
               <div
                 className="h-5 w-px bg-border/80 mx-0.5 sm:mx-1 hidden sm:block"

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
+import { getNotifications } from '@/lib/server/notifications';
 
 export const metadata: Metadata = {
   title: {
@@ -33,6 +34,11 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
     engineer: 'Engineer',
   } satisfies Record<string, string>;
 
+  const notifications = await getNotifications(user.role);
+  const reviewCount = notifications.filter(
+    (n) => n.kind === 'review_pending',
+  ).length;
+
   return (
     <AppShell
       user={{
@@ -43,8 +49,8 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
       }}
       roleLabel={roleLabelMap[user.role] ?? user.role.replace('_', ' ')}
       onSignOut={signOut}
-      // Optional: pass pending counts keyed by nav href, e.g. { '/review': 4 }
-      // badges={await getNavBadges(user)}
+      notifications={notifications}
+      badges={reviewCount > 0 ? { '/review': reviewCount } : undefined}
     >
       {children}
     </AppShell>
