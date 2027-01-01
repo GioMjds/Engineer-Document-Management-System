@@ -32,7 +32,7 @@ import { notifyNoc } from '@/lib/email/noc-notifications';
 
 const feePaymentSchema = z.object({
   amount: z.number().nonnegative('Amount must be non-negative'),
-  payer: z.enum(['client', 'contractor'] as const),
+  payer: z.enum(['client', 'contractor', 'consultant_advance'] as const),
   receiptNumber: z.string().trim().min(1, 'Receipt number is required'),
   receiptFileUrl: z.string().optional(),
 });
@@ -421,7 +421,7 @@ export async function recordNocFeePayment(
   nocId: string,
   input: {
     amount: number;
-    payer: 'client' | 'contractor';
+    payer: 'client' | 'contractor' | 'consultant_advance';
     receiptNumber: string;
     receiptFileUrl?: string;
   },

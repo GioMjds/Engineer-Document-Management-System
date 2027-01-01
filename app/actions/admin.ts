@@ -892,10 +892,10 @@ export async function overrideNocSequence(
   const caller = await requireCan('noc.sequence.override');
 
   const trimmedReason = reason.trim();
-  if (trimmedReason.length < 5) {
+  if (trimmedReason.length < 15) {
     return {
       ok: false,
-      error: 'A detailed justification reason (min 5 characters) is mandatory.',
+      error: 'A detailed justification reason (min 15 characters) is mandatory.',
     };
   }
 
