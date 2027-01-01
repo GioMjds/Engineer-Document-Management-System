@@ -14,6 +14,12 @@ export const metadata: Metadata = {
     'Manage and track engineering documents across assigned projects',
 };
 
+type Projects = {
+  id: string;
+  name: string;
+  code: string;
+}
+
 export default async function DocumentsPage() {
   const user = await requireUser();
   const supabase = await createClient();
@@ -21,8 +27,7 @@ export default async function DocumentsPage() {
   const isDC = can(user.role, 'document.edit');
   const canUpload = can(user.role, 'document.upload');
 
-  // Fetch projects visible to this user
-  let projects: { id: string; name: string; code: string }[] = [];
+  let projects: Projects[] = [];
 
   if (can(user.role, 'project.viewAll')) {
     const { data: allProjects } = await supabase
@@ -57,7 +62,6 @@ export default async function DocumentsPage() {
       }));
   }
 
-  // Fetch active documents in scope (RLS filters automatically)
   const { data: documents } = await supabase
     .from('documents')
     .select(
@@ -68,6 +72,9 @@ export default async function DocumentsPage() {
       title,
       description,
       discipline,
+      bim_model_version,
+      lod_level,
+      bim_signoff_status,
       revision,
       status,
       file_name,

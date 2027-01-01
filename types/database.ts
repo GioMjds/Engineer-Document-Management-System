@@ -142,6 +142,8 @@ export type Database = {
         Row: {
           archived_at: string | null
           archived_by: string | null
+          bim_model_version: string | null
+          bim_signoff_status: string | null
           created_at: string
           description: string | null
           discipline: string | null
@@ -150,6 +152,7 @@ export type Database = {
           file_path: string
           file_size: number | null
           id: string
+          lod_level: string | null
           mime_type: string | null
           project_id: string | null
           revision: string
@@ -164,6 +167,8 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           archived_by?: string | null
+          bim_model_version?: string | null
+          bim_signoff_status?: string | null
           created_at?: string
           description?: string | null
           discipline?: string | null
@@ -172,6 +177,7 @@ export type Database = {
           file_path: string
           file_size?: number | null
           id?: string
+          lod_level?: string | null
           mime_type?: string | null
           project_id?: string | null
           revision?: string
@@ -186,6 +192,8 @@ export type Database = {
         Update: {
           archived_at?: string | null
           archived_by?: string | null
+          bim_model_version?: string | null
+          bim_signoff_status?: string | null
           created_at?: string
           description?: string | null
           discipline?: string | null
@@ -194,6 +202,7 @@ export type Database = {
           file_path?: string
           file_size?: number | null
           id?: string
+          lod_level?: string | null
           mime_type?: string | null
           project_id?: string | null
           revision?: string

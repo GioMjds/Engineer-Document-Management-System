@@ -24,6 +24,9 @@ export interface DocumentItem {
   title: string;
   description: string | null;
   discipline: 'mep' | 'architect' | 'structure' | 'civil' | null;
+  bim_model_version?: string | null;
+  lod_level?: string | null;
+  bim_signoff_status?: string | null;
   revision: string;
   status: string;
   file_name: string;
@@ -47,7 +50,7 @@ interface ProjectOption {
   code: string;
 }
 
-const DISCIPLINE_COLORS: Record<string, string> = {
+const DISCIPLINE_COLORS = {
   mep: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
   architect:
     'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
@@ -55,7 +58,7 @@ const DISCIPLINE_COLORS: Record<string, string> = {
     'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800',
   civil:
     'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-};
+} satisfies Record<string, string>;
 
 export function DocumentTableClient({
   documents,
@@ -261,6 +264,13 @@ export function DocumentTableClient({
                       >
                         {d.revision || 'R00'}
                       </Badge>
+                      {(d.lod_level || d.bim_model_version) && (
+                        <div className="mt-1 text-[10px] text-muted-foreground">
+                          {[d.bim_model_version, d.lod_level]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="whitespace-normal">
                       <StatusBadge status={d.status} />
@@ -303,6 +313,9 @@ export function DocumentTableClient({
                           title: d.title,
                           description: d.description,
                           discipline: d.discipline,
+                          bim_model_version: d.bim_model_version,
+                          lod_level: d.lod_level,
+                          bim_signoff_status: d.bim_signoff_status,
                           revision: d.revision || 'R00',
                           file_name: d.file_name,
                           uploaded_by: d.uploaded_by,

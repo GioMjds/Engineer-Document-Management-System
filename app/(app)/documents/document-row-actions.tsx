@@ -41,6 +41,9 @@ interface DocumentRowItem {
   title: string;
   description: string | null;
   discipline: 'mep' | 'architect' | 'structure' | 'civil' | null;
+  bim_model_version?: string | null;
+  lod_level?: string | null;
+  bim_signoff_status?: string | null;
   revision: string;
   status: string;
   file_name: string;

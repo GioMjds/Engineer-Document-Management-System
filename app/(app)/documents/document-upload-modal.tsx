@@ -20,7 +20,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { uploadDocument } from '@/app/actions/documents';
-import { MAX_FILE_SIZE, ALLOWED_MIME_TYPES } from '@/lib/documents';
+import {
+  MAX_FILE_SIZE,
+  ALLOWED_MIME_TYPES,
+  LOD_LEVELS,
+  BIM_SIGNOFF_STATUSES,
+  BIM_SIGNOFF_LABELS,
+} from '@/lib/documents';
 
 interface ProjectOption {
   id: string;
@@ -34,6 +40,9 @@ const documentUploadSchema = z.object({
   doc_number: z.string().trim().min(1, 'Document number is required.'),
   title: z.string().trim().min(1, 'Title is required.'),
   description: z.string(),
+  bim_model_version: z.string().trim().max(50, 'Model version is too long.'),
+  lod_level: z.string(),
+  bim_signoff_status: z.string(),
 });
 
 type DocumentUploadValues = z.infer<typeof documentUploadSchema>;
@@ -60,6 +69,9 @@ export function DocumentUploadModal({
       doc_number: '',
       title: '',
       description: '',
+      bim_model_version: '',
+      lod_level: '',
+      bim_signoff_status: '',
     },
   });
 
@@ -82,6 +94,15 @@ export function DocumentUploadModal({
     }
     if (values.discipline) {
       formData.append('discipline', values.discipline);
+    }
+    if (values.bim_model_version.trim()) {
+      formData.append('bim_model_version', values.bim_model_version.trim());
+    }
+    if (values.lod_level) {
+      formData.append('lod_level', values.lod_level);
+    }
+    if (values.bim_signoff_status) {
+      formData.append('bim_signoff_status', values.bim_signoff_status);
     }
 
     const result = await uploadDocument(values.projectId, formData);
@@ -201,6 +222,50 @@ export function DocumentUploadModal({
               placeholder="General notes or scope details..."
               {...register('description')}
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="bim_model_version">
+                BIM Model Version (Optional)
+              </Label>
+              <Input
+                id="bim_model_version"
+                placeholder="e.g. MODEL-A1"
+                {...register('bim_model_version')}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="lod_level">LOD (Optional)</Label>
+              <select
+                id="lod_level"
+                {...register('lod_level')}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+              >
+                <option value="">None</option>
+                {LOD_LEVELS.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="bim_signoff_status">BIM Sign-off (Optional)</Label>
+            <select
+              id="bim_signoff_status"
+              {...register('bim_signoff_status')}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              <option value="">None</option>
+              {BIM_SIGNOFF_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {BIM_SIGNOFF_LABELS[status]}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-1.5">

@@ -17,12 +17,20 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { editDocument } from '@/app/actions/documents';
+import {
+  LOD_LEVELS,
+  BIM_SIGNOFF_STATUSES,
+  BIM_SIGNOFF_LABELS,
+} from '@/lib/documents';
 
 const documentEditSchema = z.object({
   doc_number: z.string().trim().min(1, 'Document number is required.'),
   title: z.string().trim().min(1, 'Title is required.'),
   description: z.string(),
   discipline: z.enum(['mep', 'architect', 'structure', 'civil']),
+  bim_model_version: z.string().trim().max(50, 'Model version is too long.'),
+  lod_level: z.string(),
+  bim_signoff_status: z.string(),
 });
 
 type DocumentEditValues = z.infer<typeof documentEditSchema>;
@@ -36,6 +44,9 @@ interface DocumentEditModalProps {
     title: string;
     description: string | null;
     discipline: 'mep' | 'architect' | 'structure' | 'civil' | null;
+    bim_model_version?: string | null;
+    lod_level?: string | null;
+    bim_signoff_status?: string | null;
   };
 }
 
@@ -57,6 +68,9 @@ export function DocumentEditModal({
       title: document.title,
       description: document.description || '',
       discipline: (document.discipline || 'mep') as DocumentEditValues['discipline'],
+      bim_model_version: document.bim_model_version || '',
+      lod_level: document.lod_level || '',
+      bim_signoff_status: document.bim_signoff_status || '',
     },
   });
 
@@ -66,6 +80,9 @@ export function DocumentEditModal({
       title: values.title,
       description: values.description.trim() || undefined,
       discipline: values.discipline,
+      bim_model_version: values.bim_model_version.trim() || null,
+      lod_level: values.lod_level || null,
+      bim_signoff_status: values.bim_signoff_status || null,
     });
 
     if (!result.success) {
@@ -137,6 +154,48 @@ export function DocumentEditModal({
               rows={3}
               {...register('description')}
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-bim_model_version">BIM Model Version</Label>
+              <Input
+                id="edit-bim_model_version"
+                placeholder="e.g. MODEL-A1"
+                {...register('bim_model_version')}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-lod_level">LOD</Label>
+              <select
+                id="edit-lod_level"
+                {...register('lod_level')}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+              >
+                <option value="">None</option>
+                {LOD_LEVELS.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-bim_signoff_status">BIM Sign-off</Label>
+            <select
+              id="edit-bim_signoff_status"
+              {...register('bim_signoff_status')}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              <option value="">None</option>
+              {BIM_SIGNOFF_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {BIM_SIGNOFF_LABELS[status]}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="pt-2 flex justify-end gap-2">
